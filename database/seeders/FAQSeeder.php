@@ -8,7 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
-class FaqSeeder extends Seeder
+class FAQSeeder extends Seeder
 {
     /**
      * Структура данных:
