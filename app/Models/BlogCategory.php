@@ -10,6 +10,8 @@ class BlogCategory extends Model
     /** @use HasFactory<\Database\Factories\BlogCategoryFactory> */
     use HasFactory;
 
+    use \Orchid\Screen\AsSource;
+
     protected $fillable = ['title', 'slug'];
 
     public function articles()

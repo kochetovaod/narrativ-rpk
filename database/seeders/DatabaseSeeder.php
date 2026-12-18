@@ -14,6 +14,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Заполнение демонстрационными данными разрешено только локально и в тестах.');
+        }
+        if (\App\Models\User::exists() || \App\Models\Setting::exists()) {
+            throw new \RuntimeException('Для полного набора демонстрационных данных нужна пустая база.');
+        }
+
         $this->call([
             RolesAndPermissionsSeeder::class,
             AdminUserSeeder::class,

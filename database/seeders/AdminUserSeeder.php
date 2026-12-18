@@ -4,34 +4,31 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Orchid\Platform\Models\Role;
-use Orchid\Support\Facades\Dashboard;
 
 class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@narrative.com'],
-            [
-                'name' => 'Администратор',
-                'password' => Hash::make('1810'),
-                'permissions' => Dashboard::getAllowAllPermission(),
-            ]
-        );
-        $manager = User::updateOrCreate(
-            ['email' => 'manager@narrative.com'],
-            [
-                'name' => 'Менеджер',
-                'password' => Hash::make('1810'),
-                'permissions' => Dashboard::getAllowAllPermission(),
-            ]
-        );
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Демонстрационные пользователи доступны только локально и в тестах.');
+        }
 
-        $adminRole = Role::where('slug', 'admin')->first();
-        $managerRole = Role::where('slug', 'manager')->first();
-        $admin->roles()->syncWithoutDetaching($adminRole);
-        $manager->roles()->syncWithoutDetaching($managerRole);
+        DB::transaction(function () {
+            foreach (['admin' => 'Администратор', 'manager' => 'Менеджер'] as $slug => $name) {
+                $role = Role::where('slug', $slug)->firstOrFail();
+                $user = User::firstOrCreate(['email' => $slug.'@example.test'], [
+                    'name' => $name,
+                    'password' => Hash::make(Str::random(48)),
+                ]);
+
+                if ($user->wasRecentlyCreated) {
+                    $user->roles()->attach($role->id);
+                }
+            }
+        });
     }
 }

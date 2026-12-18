@@ -1,0 +1,56 @@
+/* Общая геометрия для фотографий, в том числе внутри карточек с текстом. */
+main .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.photo-grid > *, .cat-layout > *, .blog-layout > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.photo-grid .photo-frame {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+    background: #171717;
+    flex-shrink: 0;
+}
+
+.photo-grid .photo-frame > img,
+.photo-grid .photo-frame > [itemprop="item"] > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.photo-grid .service-card-large__body { padding: clamp(16px, 2vw, 28px); }
+.photo-grid .service-card-large__title { line-height: 1.25; }
+.photo-grid .service-card-large__desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.photo-grid .product-card__image:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: -3px;
+}
+
+.photo-grid .portfolio-item__overlay { opacity: 1; }
+.photo-grid .portfolio-item__zoom { z-index: 1; }
+
+@media (max-width: 1024px) {
+    main .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+}
+
+@media (max-width: 640px) {
+    main .photo-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}

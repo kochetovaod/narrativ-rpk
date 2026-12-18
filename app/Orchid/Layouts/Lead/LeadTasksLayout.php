@@ -21,7 +21,8 @@ class LeadTasksLayout extends Table
     public function columns(): array
     {
         return [
-            TD::make('title', 'Задача'),
+            TD::make('title', 'Задача')->render(fn (LeadTask $task) => e($task->title)
+                .'<div class="small text-muted">'.nl2br(e($task->description)).'</div>'),
 
             TD::make('status', 'Статус')
                 ->render(function (LeadTask $task) {
@@ -59,7 +60,7 @@ class LeadTasksLayout extends Table
                     return '<span class="'.$class.'">'.$task->due_date->format('d.m.Y').'</span>';
                 }),
 
-            TD::make('assignedTo.name', 'Исполнитель'),
+            TD::make('assigned_to', 'Исполнитель')->render(fn (LeadTask $task) => e($task->assignedTo?->name ?? '—')),
 
             TD::make('completed_at', 'Выполнена')
                 ->render(function (LeadTask $task) {

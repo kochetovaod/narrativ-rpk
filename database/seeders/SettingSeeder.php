@@ -24,6 +24,10 @@ class SettingSeeder extends Seeder
 
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Заполнение демонстрационными данными разрешено только локально и в тестах.');
+        }
+
         // Получаем ID созданных изображений
         $logoId = $this->getAttachmentId('logo.webp');
         $this->command->info($logoId ? "Найден ID для logo.webp: $logoId" : 'Не найден аттачмент для logo.webp');
@@ -1012,8 +1016,9 @@ class SettingSeeder extends Seeder
             ],
         ];
 
-        // Очищаем старые настройки
-        Setting::truncate();
+        if (Setting::exists()) {
+            throw new \RuntimeException('Существующие настройки нельзя заменять демонстрационными.');
+        }
 
         // Создаем новые
         foreach ($settings as $setting) {
@@ -1022,7 +1027,9 @@ class SettingSeeder extends Seeder
                 $setting['value'] = json_encode($setting['value'], JSON_UNESCAPED_UNICODE);
             }
 
-            Setting::create($setting);
+            $record = new Setting($setting);
+            $record->encryptSecret();
+            $record->saveOrFail();
         }
 
         $this->command->info('Настройки успешно импортированы!');

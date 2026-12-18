@@ -7,6 +7,8 @@
     left: 0;
     right: 0;
     bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: rgba(0, 0, 0, 0.98);
     backdrop-filter: blur(10px);
     z-index: var(--z-mobile-menu);
@@ -40,3 +42,11 @@
     padding: 10px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
+
+html.menu-open {
+    overflow: hidden;
+}
+
+.burger[aria-expanded="true"] span:first-child { transform: translateY(8px) rotate(45deg); }
+.burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.burger[aria-expanded="true"] span:last-child { transform: translateY(-8px) rotate(-45deg); }

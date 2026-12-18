@@ -17,11 +17,11 @@
 .header__container {
     max-width: 1600px;
     margin: 0 auto;
-    padding: 0 40px;
+    padding: 0 clamp(16px, 2.5vw, 40px);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 40px;
+    gap: clamp(16px, 1.5vw, 32px);
 }
 
 .header__logo .logo {
@@ -35,7 +35,8 @@
 
 .nav__menu {
     display: flex;
-    gap: 30px;
+    gap: clamp(14px, 1.4vw, 30px);
+    white-space: nowrap;
     align-items: center;
 }
 
@@ -66,7 +67,8 @@
     min-width: 250px;
     padding: 15px 0;
     border-radius: 8px;
-    margin-top: 15px;
+    max-height: calc(100dvh - 85px);
+    overflow: auto;
     opacity: 0;
     visibility: hidden;
     transform: translateY(-10px);
@@ -74,6 +76,7 @@
     border: 1px solid rgba(184, 134, 11, 0.2);
 }
 
+.nav__dropdown:focus-within .dropdown__menu,
 .nav__dropdown:hover .dropdown__menu {
     opacity: 1;
     visibility: visible;
@@ -111,7 +114,24 @@
     gap: 20px;
 }
 
+.header__direct {
+    display: grid;
+    gap: 2px;
+    line-height: 1.4;
+}
+
+.header__email {
+    font-size: 13px;
+    color: var(--color-primary);
+    overflow-wrap: anywhere;
+}
+
+.header__email:hover {
+    text-decoration: underline;
+}
+
 .header__phone {
+    white-space: nowrap;
     font-size: 16px;
     font-weight: 600;
     color: var(--color-text-white);
@@ -215,7 +235,7 @@
 }
 
 /* Responsive */
-@media (max-width: 1024px) {
+@media (max-width: 1280px) {
     .header__nav {
         display: none;
     }
@@ -226,9 +246,25 @@
 }
 
 @media (max-width: 768px) {
-    .header__contacts {
+    .header .header__contacts {
+        display: flex;
+        min-width: 0;
+    }
+
+    .header__contacts :is(.header__messengers, .btn) {
         display: none;
     }
+
+    .header__logo .logo {
+        width: clamp(76px, 24vw, 128px);
+        height: 50px;
+        object-fit: contain;
+    }
+
+    .header__phone { font-size: clamp(12px, 3.5vw, 15px); }
+    .header__email { font-size: clamp(12px, 3vw, 13px); }
+    .header .header__container { gap: 10px; padding: 0 14px; }
+    .header .burger { flex-shrink: 0; width: 26px; }
 
     .lp-header__nav {
         display: none;

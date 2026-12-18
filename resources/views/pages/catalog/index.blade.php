@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Каталог рекламных решений — SLP')
+@section('title', ui_text('Каталог рекламных решений — SLP'))
 
 @section('content')
 
@@ -8,30 +8,29 @@
     <section class="catalog-hero">
         <div class="container">
             <div class="catalog-hero__inner">
-                <div class="catalog-hero__badge">Производство и монтаж</div>
+                <div class="catalog-hero__badge">{{ ui_text('Производство и монтаж') }}</div>
                 <h1 class="catalog-hero__title">
-                    Каталог рекламных<br>решений <span class="catalog-hero__title-accent">под ключ</span>
+                    {{ ui_text('Каталог рекламных') }}<br>{{ ui_text('решений') }} <span class="catalog-hero__title-accent">{{ ui_text('под ключ') }}</span>
                 </h1>
                 <p class="catalog-hero__sub">
-                    Проектируем, производим и монтируем наружную и&nbsp;интерьерную рекламу в&nbsp;Самаре.
-                    Собственное производство — сроки и&nbsp;качество под контролем.
+                    {{ ui_text('Проектируем, производим и монтируем наружную и интерьерную рекламу в Самаре. Собственное производство — сроки и качество под контролем.') }}
                 </p>
                 <div class="catalog-hero__actions">
-                    <a href="#consult" class="btn btn--primary">Получить консультацию</a>
-                    <a href="#quiz" class="btn btn--outline">Подобрать решение</a>
+                    <a href="#consult" class="btn btn--primary">{{ ui_text('Получить консультацию') }}</a>
+                    <a href="#quiz" class="btn btn--outline">{{ ui_text('Подобрать решение') }}</a>
                 </div>
                 <div class="catalog-hero__stats">
                     <div class="catalog-stat">
                         <span class="catalog-stat__num">12+</span>
-                        <span class="catalog-stat__label">лет на рынке</span>
+                        <span class="catalog-stat__label">{{ ui_text('лет на рынке') }}</span>
                     </div>
                     <div class="catalog-stat">
                         <span class="catalog-stat__num">2 000+</span>
-                        <span class="catalog-stat__label">реализованных проектов</span>
+                        <span class="catalog-stat__label">{{ ui_text('реализованных проектов') }}</span>
                     </div>
                     <div class="catalog-stat">
                         <span class="catalog-stat__num">100%</span>
-                        <span class="catalog-stat__label">собственное производство</span>
+                        <span class="catalog-stat__label">{{ ui_text('собственное производство') }}</span>
                     </div>
                 </div>
             </div>
@@ -42,18 +41,17 @@
     <section class="section">
         <div class="container">
             <div class="section-header">
-                <div class="section-label">Направления</div>
-                <h2 class="section-title">Все типы рекламных решений</h2>
-                <p class="section-desc">Выберите нужную категорию, чтобы увидеть варианты исполнения,&nbsp;материалы
-                    и&nbsp;типы подсветки</p>
+                <div class="section-label">{{ ui_text('Направления') }}</div>
+                <h2 class="section-title">{{ ui_text('Все типы рекламных решений') }}</h2>
+                <p class="section-desc">{{ ui_text('Выберите нужную категорию, чтобы увидеть варианты исполнения, материалы и типы подсветки') }}</p>
             </div>
 
-            <div class="categories-grid">
+            <div class="categories-grid photo-grid">
                 @foreach ($categories as $category)
                     <a href="{{ route('catalog.category', $category->slug) }}" class="cat-card">
-                        <div class="cat-card__image">
+                        <div class="cat-card__image photo-frame">
                             @if ($category->preview)
-                                <img src="{{ $category->preview->url }}" alt="{{ $category->title }}" loading="lazy">
+                                <img src="{{ $category->preview->url }}" alt="{{ $category->preview_alt ?: $category->title }}" loading="lazy">
                             @endif
                             <div class="cat-card__overlay"></div>
                         </div>
@@ -71,11 +69,11 @@
                             @endif
 
                             <span class="cat-card__cta">
-                                Смотреть решения
+                                {{ ui_text('Смотреть решения') }}
                                 <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-                                    viewBox="0 0 24 24">
+                                    viewBox="0 0 24 24">@if ($iconUrl = ui_icon('catalog-index-1'))<image href="{{ $iconUrl }}" width="100%" height="100%"/>@else
                                     <path d="M5 12h14M12 5l7 7-7 7" />
-                                </svg>
+                                @endif</svg>
                             </span>
                         </div>
                     </a>
@@ -89,40 +87,39 @@
         <div class="container">
             <div class="quiz-block">
                 <div class="quiz-block__left">
-                    <div class="section-label">Подбор решения</div>
-                    <h2 class="section-title">Не знаете, что подойдёт?</h2>
-                    <p class="section-desc">Ответьте на несколько вопросов — мы поможем подобрать оптимальный вариант под
-                        ваш объект и бюджет</p>
-                    <a href="#consult" class="btn btn--primary">Поможем подобрать</a>
+                    <div class="section-label">{{ ui_text('Подбор решения') }}</div>
+                    <h2 class="section-title">{{ ui_text('Не знаете, что подойдёт?') }}</h2>
+                    <p class="section-desc">{{ ui_text('Ответьте на несколько вопросов — мы поможем подобрать оптимальный вариант под ваш объект и бюджет') }}</p>
+                    <a href="#consult" class="btn btn--primary">{{ ui_text('Поможем подобрать') }}</a>
                 </div>
                 <div class="quiz-block__right">
                     <div class="quiz-questions">
                         <div class="quiz-q">
                             <span class="quiz-q__num">01</span>
                             <div class="quiz-q__text">
-                                <strong>Где будет размещение?</strong>
-                                <span>Улица / Фасад / Интерьер</span>
+                                <strong>{{ ui_text('Где будет размещение?') }}</strong>
+                                <span>{{ ui_text('Улица / Фасад / Интерьер') }}</span>
                             </div>
                         </div>
                         <div class="quiz-q">
                             <span class="quiz-q__num">02</span>
                             <div class="quiz-q__text">
-                                <strong>Нужна ли подсветка?</strong>
-                                <span>Да / Нет / Не определились</span>
+                                <strong>{{ ui_text('Нужна ли подсветка?') }}</strong>
+                                <span>{{ ui_text('Да / Нет / Не определились') }}</span>
                             </div>
                         </div>
                         <div class="quiz-q">
                             <span class="quiz-q__num">03</span>
                             <div class="quiz-q__text">
-                                <strong>Хотите выделяться ночью?</strong>
-                                <span>Важно / Не критично</span>
+                                <strong>{{ ui_text('Хотите выделяться ночью?') }}</strong>
+                                <span>{{ ui_text('Важно / Не критично') }}</span>
                             </div>
                         </div>
                         <div class="quiz-q">
                             <span class="quiz-q__num">04</span>
                             <div class="quiz-q__text">
-                                <strong>Ограничен ли бюджет?</strong>
-                                <span>Эконом / Стандарт / Премиум</span>
+                                <strong>{{ ui_text('Ограничен ли бюджет?') }}</strong>
+                                <span>{{ ui_text('Эконом / Стандарт / Премиум') }}</span>
                             </div>
                         </div>
                     </div>
@@ -135,54 +132,50 @@
     <section class="section">
         <div class="container">
             <div class="section-header">
-                <div class="section-label">Почему мы</div>
-                <h2 class="section-title">Производство полного цикла</h2>
+                <div class="section-label">{{ ui_text('Почему мы') }}</div>
+                <h2 class="section-title">{{ ui_text('Производство полного цикла') }}</h2>
             </div>
             <div class="advantages-grid">
                 <div class="adv-card">
                     <div class="adv-card__icon">
                         <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
+                            viewBox="0 0 24 24">@if ($iconUrl = ui_icon('catalog-index-2'))<image href="{{ $iconUrl }}" width="100%" height="100%"/>@else
                             <path d="M3 21V8l9-6 9 6v13M9 21V12h6v9" />
-                        </svg>
+                        @endif</svg>
                     </div>
-                    <h3 class="adv-card__title">Собственное производство</h3>
-                    <p class="adv-card__text">Изготавливаем сами — без посредников, без задержек. Полный контроль качества
-                        на каждом этапе.</p>
+                    <h3 class="adv-card__title">{{ ui_text('Собственное производство') }}</h3>
+                    <p class="adv-card__text">{{ ui_text('Изготавливаем сами — без посредников, без задержек. Полный контроль качества на каждом этапе.') }}</p>
                 </div>
                 <div class="adv-card">
                     <div class="adv-card__icon">
                         <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
+                            viewBox="0 0 24 24">@if ($iconUrl = ui_icon('catalog-index-3'))<image href="{{ $iconUrl }}" width="100%" height="100%"/>@else
                             <circle cx="12" cy="12" r="10" />
                             <path d="M12 6v6l4 2" />
-                        </svg>
+                        @endif</svg>
                     </div>
-                    <h3 class="adv-card__title">Под ключ</h3>
-                    <p class="adv-card__text">От эскиза до монтажа. Вам не нужно координировать нескольких подрядчиков — всё
-                        делаем мы.</p>
+                    <h3 class="adv-card__title">{{ ui_text('Под ключ') }}</h3>
+                    <p class="adv-card__text">{{ ui_text('От эскиза до монтажа. Вам не нужно координировать нескольких подрядчиков — всё делаем мы.') }}</p>
                 </div>
                 <div class="adv-card">
                     <div class="adv-card__icon">
                         <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
+                            viewBox="0 0 24 24">@if ($iconUrl = ui_icon('catalog-index-4'))<image href="{{ $iconUrl }}" width="100%" height="100%"/>@else
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        </svg>
+                        @endif</svg>
                     </div>
-                    <h3 class="adv-card__title">Гарантия на работы</h3>
-                    <p class="adv-card__text">Даём гарантию на всю продукцию и монтаж. Устраняем любые замечания за наш
-                        счёт.</p>
+                    <h3 class="adv-card__title">{{ ui_text('Гарантия на работы') }}</h3>
+                    <p class="adv-card__text">{{ ui_text('Даём гарантию на всю продукцию и монтаж. Устраняем любые замечания за наш счёт.') }}</p>
                 </div>
                 <div class="adv-card">
                     <div class="adv-card__icon">
                         <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"
-                            viewBox="0 0 24 24">
+                            viewBox="0 0 24 24">@if ($iconUrl = ui_icon('catalog-index-5'))<image href="{{ $iconUrl }}" width="100%" height="100%"/>@else
                             <path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
-                        </svg>
+                        @endif</svg>
                     </div>
-                    <h3 class="adv-card__title">Монтаж и согласования</h3>
-                    <p class="adv-card__text">Выездные бригады, промышленные альпинисты, спецтехника. Помогаем согласовать
-                        размещение.</p>
+                    <h3 class="adv-card__title">{{ ui_text('Монтаж и согласования') }}</h3>
+                    <p class="adv-card__text">{{ ui_text('Выездные бригады, промышленные альпинисты, спецтехника. Помогаем согласовать размещение.') }}</p>
                 </div>
             </div>
         </div>
@@ -193,15 +186,15 @@
         <section class="section section--dark">
             <div class="container">
                 <div class="section-header">
-                    <div class="section-label">Наши работы</div>
-                    <h2 class="section-title">Реализованные проекты</h2>
+                    <div class="section-label">{{ ui_text('Наши работы') }}</div>
+                    <h2 class="section-title">{{ ui_text('Реализованные проекты') }}</h2>
                 </div>
-                <div class="cases-grid">
+                <div class="cases-grid photo-grid">
                     @foreach ($portfolios->take(6) as $portfolio)
                         <a href="{{ route('portfolio.show', $portfolio->slug) }}" class="case-card">
-                            <div class="case-card__image">
+                            <div class="case-card__image photo-frame">
                                 @if ($portfolio->preview)
-                                    <img src="{{ $portfolio->preview->url }}" alt="{{ $portfolio->title }}"
+                                    <img src="{{ $portfolio->preview->url }}" alt="{{ $portfolio->preview_alt ?: $portfolio->title }}"
                                         loading="lazy">
                                 @endif
                             </div>
@@ -213,7 +206,7 @@
                     @endforeach
                 </div>
                 <div class="section-footer">
-                    <a href="{{ route('portfolio.index') }}" class="btn btn--outline">Смотреть все работы</a>
+                    <a href="{{ route('portfolio.index') }}" class="btn btn--outline">{{ ui_text('Смотреть все работы') }}</a>
                 </div>
             </div>
         </section>

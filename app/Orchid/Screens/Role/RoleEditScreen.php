@@ -30,7 +30,7 @@ class RoleEditScreen extends Screen
     public function query(Role $role): iterable
     {
         return [
-            'role'       => $role,
+            'role' => $role,
             'permission' => $role->statusOfPermissions(),
         ];
     }
@@ -40,7 +40,7 @@ class RoleEditScreen extends Screen
      */
     public function name(): ?string
     {
-        return 'Edit Role';
+        return $this->role->exists ? 'Редактирование роли' : 'Создание роли';
     }
 
     /**
@@ -48,7 +48,7 @@ class RoleEditScreen extends Screen
      */
     public function description(): ?string
     {
-        return 'Modify the privileges and permissions associated with a specific role.';
+        return 'Права пользователей, которым назначена роль.';
     }
 
     /**
@@ -75,7 +75,7 @@ class RoleEditScreen extends Screen
 
             Button::make(__('Remove'))
                 ->icon('bs.trash3')
-                ->method('remove')
+                ->method('remove')->confirm('Удалить роль?')->novalidate()
                 ->canSee($this->role->exists),
         ];
     }
@@ -91,14 +91,14 @@ class RoleEditScreen extends Screen
             Layout::block([
                 RoleEditLayout::class,
             ])
-                ->title('Role')
-                ->description('Defines a set of privileges that grant users access to various services and allow them to perform specific tasks or operations.'),
+                ->title('Роль')
+                ->description('Название и системный код роли.'),
 
             Layout::block([
                 RolePermissionLayout::class,
             ])
-                ->title('Permission/Privilege')
-                ->description('A privilege is necessary to perform certain tasks and operations in an area.'),
+                ->title('Разрешения')
+                ->description('Отметьте действия, доступные всем пользователям этой роли.'),
         ];
     }
 
@@ -107,21 +107,20 @@ class RoleEditScreen extends Screen
      */
     public function save(Request $request, Role $role)
     {
-        $request->validate([
-            'role.name' => 'required',
+        $data = $request->validate([
+            'permissions' => 'array', 'permissions.*' => 'boolean',
+            'role.name' => 'required|string|max:255',
             'role.slug' => [
+                'alpha_dash', 'max:255',
                 'required',
                 Rule::unique(Role::class, 'slug')->ignore($role),
             ],
         ]);
 
-        $role->fill($request->get('role'));
-
-        $role->permissions = collect($request->get('permissions'))
-            ->map(fn ($value, $key) => [base64_decode($key) => $value])
-            ->collapse()
-            ->toArray();
-
+        $role->fill($data['role']);
+        if (! $role->exists || isset($data['permissions'])) {
+            $role->permissions = \App\Orchid\PermissionInput::decode($data['permissions'] ?? []);
+        }
         $role->save();
 
         Toast::info(__('Role was saved'));
@@ -130,12 +129,17 @@ class RoleEditScreen extends Screen
     }
 
     /**
-     * @throws \Exception
-     *
      * @return \Illuminate\Http\RedirectResponse
+     *
+     * @throws \Exception
      */
     public function remove(Role $role)
     {
+        if ($role->users()->exists()) {
+            Toast::warning('Сначала снимите эту роль у пользователей.');
+
+            return back();
+        }
         $role->delete();
 
         Toast::info(__('Role was removed'));

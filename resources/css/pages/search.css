@@ -520,3 +520,15 @@
         grid-template-columns: 1fr;
     }
 }
+
+.search-hero .page-hero__breadcrumb { margin-bottom: 18px; }
+.search-hero .search-bar__input, .search-layout > *, .result-card__body { min-width: 0; }
+.search-hero__meta, .result-card__body { overflow-wrap: anywhere; }
+.search-filters .filter-radio[aria-current=page] .filter-radio__label { color: var(--color-primary); font-weight: 700; }
+.search-filters .filter-radio__count { margin-left: auto; }
+.search-layout .result-card__type--faq { color: var(--color-primary); }
+.result-pages { margin-top: 26px; display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+.result-pages a { color: var(--color-primary); }
+@media (max-width: 960px) {
+    .search-layout .search-filters { display: block; grid-row: 1; }
+}

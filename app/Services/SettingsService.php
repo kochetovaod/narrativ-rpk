@@ -23,7 +23,7 @@ class SettingsService
     {
         $settings = $this->getAllSettings();
 
-        return $settings[$key]['value'] ?? $default;
+        return $settings[$key]->typed_value ?? $default;
     }
 
     /**
@@ -35,7 +35,7 @@ class SettingsService
         $result = [];
 
         foreach ($keys as $key) {
-            $result[$key] = $settings[$key]['value'] ?? null;
+            $result[$key] = $settings[$key]->typed_value ?? null;
         }
 
         return $result;
@@ -83,16 +83,7 @@ class SettingsService
     private function getAllSettings(): array
     {
         if ($this->allSettings === null) {
-            $collection = $this->repository->all();
-            $this->allSettings = [];
-
-            foreach ($collection as $setting) {
-                $this->allSettings[$setting->key] = [
-                    'value' => $setting->typed_value,
-                    'type' => $setting->type,
-                    'group' => $setting->group,
-                ];
-            }
+            $this->allSettings = $this->repository->all()->keyBy('key')->all();
         }
 
         return $this->allSettings;

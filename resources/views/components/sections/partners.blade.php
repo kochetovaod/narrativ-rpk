@@ -6,7 +6,7 @@
         <x-sections.header :label="$label" :title="$title" />
         <div class="partners-track-wrapper">
             <div class="partners-track" itemprop="knowsAbout" itemscope itemtype="https://schema.org/ItemList">
-                <meta itemprop="name" content="Партнёры компании">
+                <meta itemprop="name" content="{{ ui_text('Партнёры компании') }}">
                 <meta itemprop="numberOfItems" content="{{ count($clients) }}">
 
                 @foreach ($clients as $index => $client)

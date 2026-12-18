@@ -125,6 +125,8 @@
 
 /* Article body typography */
 .article-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 17px;
     line-height: 1.85;
     color: #ddd;
@@ -299,6 +301,7 @@
 
 /* Share */
 .article-share {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -495,11 +498,12 @@
 
 @media (max-width: 1024px) {
     .article-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .article-sidebar {
         position: static;
+        overflow-wrap: anywhere;
     }
 }
 

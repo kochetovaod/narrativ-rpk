@@ -31,7 +31,12 @@ trait HasProperties
      */
     public function getProperties(): array
     {
-        return $this->properties ? $this->properties->toArray() : [];
+        $properties = $this->properties;
+        if (is_string($properties)) {
+            $properties = json_decode($properties, true);
+        }
+
+        return is_array($properties) ? $properties : [];
     }
 
     /**
@@ -45,10 +50,10 @@ trait HasProperties
 
         // Поддержка точечной нотации (например, 'technical.weight')
         if (str_contains($key, '.')) {
-            return data_get($this->properties, $key, $default);
+            return data_get($this->getProperties(), $key, $default);
         }
 
-        return $this->properties[$key] ?? $default;
+        return $this->getProperties()[$key] ?? $default;
     }
 
     /**
@@ -56,7 +61,7 @@ trait HasProperties
      */
     public function setProperty(string $key, mixed $value): self
     {
-        $properties = $this->properties ? $this->properties->toArray() : [];
+        $properties = $this->getProperties();
 
         // Поддержка точечной нотации
         if (str_contains($key, '.')) {
@@ -75,7 +80,7 @@ trait HasProperties
      */
     public function setProperties(array $properties): self
     {
-        $currentProperties = $this->properties ? $this->properties->toArray() : [];
+        $currentProperties = $this->getProperties();
         $this->properties = array_merge($currentProperties, $properties);
 
         return $this;
@@ -91,10 +96,10 @@ trait HasProperties
         }
 
         if (str_contains($key, '.')) {
-            return data_get($this->properties, $key) !== null;
+            return data_get($this->getProperties(), $key) !== null;
         }
 
-        return isset($this->properties[$key]);
+        return isset($this->getProperties()[$key]);
     }
 
     /**
@@ -106,7 +111,7 @@ trait HasProperties
             return $this;
         }
 
-        $properties = $this->properties->toArray();
+        $properties = $this->getProperties();
 
         if (str_contains($key, '.')) {
             data_forget($properties, $key);

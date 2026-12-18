@@ -1,5 +1,6 @@
     @props([
         'itemtype' => 'WebPage',
+        'alt' => '',
         'breadcrumbItems' => [],
         'label',
         'title',
@@ -8,7 +9,7 @@
         'image',
     ])
     <div class="article-hero">
-        <img class="article-hero__img" src="{{ $image }}"
+        <img class="article-hero__img" src="{{ $image }}" alt="{{ $alt }}"
             onerror="this.parentElement.style.background='#111'">
         <div class="article-hero__overlay"></div>
         <section class="page-hero article-hero__content" itemscope itemtype="https://schema.org/{{ $itemtype }}">

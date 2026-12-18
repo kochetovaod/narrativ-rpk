@@ -35,6 +35,24 @@ class Lead extends Model
      */
     protected $table = 'leads';
 
+    private ?string $pendingComment = null;
+
+    public function saveWithComment(?string $comment): void
+    {
+        $new = ! $this->exists;
+        $changed = $this->isDirty('status');
+        $this->pendingComment = $comment;
+        try {
+            $this->saveOrFail();
+            // Для смены статуса запись уже создал обработчик updated.
+            if ($comment !== null && ($new || ! $changed)) {
+                $this->logStatusChange($new ? null : $this->status, $this->status, $comment);
+            }
+        } finally {
+            $this->pendingComment = null;
+        }
+    }
+
     /**
      * The attributes that are mass assignable.
      *
@@ -109,7 +127,7 @@ class Lead extends Model
 
         // Date/time casts
         'desired_date' => 'date:Y-m-d',
-        'desired_time' => 'datetime:H:i',
+
         'processed_at' => 'datetime',
         'assigned_at' => 'datetime',
         'called_at' => 'datetime',
@@ -239,7 +257,8 @@ class Lead extends Model
             if ($lead->isDirty('status')) {
                 $lead->logStatusChange(
                     $lead->getOriginal('status'),
-                    $lead->status
+                    $lead->status,
+                    $lead->pendingComment
                 );
             }
         });
@@ -391,7 +410,7 @@ class Lead extends Model
             $this->priority->maxResponseHours()
         );
 
-        return now()->greaterThan($deadline) && ! $this->processed_at;
+        return now()->startOfSecond()->greaterThan($deadline) && ! $this->processed_at;
     }
 
     /**
@@ -479,12 +498,17 @@ class Lead extends Model
      */
     public function scopeOverdue($query)
     {
-        return $query->whereIn('status', [
-            LeadStatus::NEW,
-            LeadStatus::ASSIGNED,
-            LeadStatus::IN_PROGRESS,
-            LeadStatus::WAITING,
-        ])->whereNull('processed_at');
+        $now = now()->startOfSecond();
+        $open = array_filter(LeadStatus::cases(), fn (LeadStatus $status) => ! $status->isFinal());
+
+        return $query->whereIn('status', array_column($open, 'value'))
+            ->whereNull('processed_at')
+            ->where(function ($deadlines) use ($now) {
+                foreach (LeadPriority::cases() as $priority) {
+                    $deadlines->orWhere(fn ($query) => $query->where('priority', $priority->value)
+                        ->where('created_at', '<', $now->copy()->subHours($priority->maxResponseHours())));
+                }
+            });
     }
 
     /**
@@ -565,32 +589,24 @@ class Lead extends Model
      */
     public function generateLeadNumber(): string
     {
-        $year = now()->format('Y');
-        $month = now()->format('m');
+        $prefix = 'LEAD-'.now()->format('Ym').'-';
+        $last = self::withTrashed()->where('lead_number', 'like', $prefix.'%')
+            ->orderByDesc('id')->value('lead_number');
+        $number = (int) substr((string) $last, strlen($prefix)) + 1;
 
-        // Получаем последний номер заявки за текущий месяц
-        $lastLead = self::whereYear('created_at', $year)
-            ->whereMonth('created_at', $month)
-            ->orderBy('id', 'desc')
-            ->first();
-
-        if ($lastLead && preg_match('/LEAD-'.$year.$month.'-(\d+)/', $lastLead->lead_number, $matches)) {
-            $number = intval($matches[1]) + 1;
-        } else {
-            $number = 1;
-        }
-
-        return 'LEAD-'.$year.$month.'-'.str_pad($number, 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
     }
 
     /**
      * Логирование изменения статуса
      */
-    protected function logStatusChange($oldStatus, $newStatus): void
+    protected function logStatusChange($oldStatus, $newStatus, ?string $comment = null): void
     {
         $this->statusHistory()->create([
+            'comment' => $comment,
             'old_status' => $oldStatus instanceof LeadStatus ? $oldStatus->value : $oldStatus,
             'new_status' => $newStatus instanceof LeadStatus ? $newStatus->value : $newStatus,
+            'created_by' => Auth::id(),
             'updated_by' => Auth::id(),
         ]);
     }
@@ -676,24 +692,24 @@ class Lead extends Model
      */
     public function convertToClient(array $clientData = []): Client
     {
-        // Создаем или обновляем клиента
-        $client = Client::updateOrCreate(
-            ['email' => $this->email ?? null],
-            [
-                'name' => $this->name,
-                'phone' => $this->phone,
-                'company_name' => $this->company_name,
-                ...$clientData,
-            ]
-        );
+        return $this->getConnection()->transaction(function () use ($clientData) {
+            $lead = static::lockForUpdate()->findOrFail($this->id);
+            $client = $lead->convertedToClient ?? $lead->client;
+            if (! $client) {
+                // Контактные данные остаются в CRM. Название клиента задаёт редактор.
+                $client = new Client;
+                $client->title = $clientData['title'] ?? ($lead->company_name ?: $lead->name);
+                $client->active = false;
+                $client->save();
+            }
+            $lead->converted_to_client_id = $client->id;
+            $lead->converted_at ??= now();
+            $lead->status = LeadStatus::CONVERTED;
+            $lead->save();
+            $this->refresh();
 
-        // Обновляем лид
-        $this->converted_to_client_id = $client->id;
-        $this->converted_at = now();
-        $this->status = LeadStatus::CONVERTED;
-        $this->save();
-
-        return $client;
+            return $client;
+        });
     }
 
     /**

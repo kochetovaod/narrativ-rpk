@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Orchid\Screens\User;
 
+use App\Models\User;
 use App\Orchid\Layouts\User\UserEditLayout;
 use App\Orchid\Layouts\User\UserFiltersLayout;
 use App\Orchid\Layouts\User\UserListLayout;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use App\Models\User;
 use Orchid\Screen\Actions\Link;
 use Orchid\Screen\Screen;
 use Orchid\Support\Facades\Layout;
@@ -37,7 +37,7 @@ class UserListScreen extends Screen
      */
     public function name(): ?string
     {
-        return 'User Management';
+        return 'Пользователи';
     }
 
     /**
@@ -45,7 +45,7 @@ class UserListScreen extends Screen
      */
     public function description(): ?string
     {
-        return 'A comprehensive list of all registered users, including their profiles and privileges.';
+        return 'Учётные записи и права доступа к панели.';
     }
 
     public function permission(): ?iterable
@@ -99,21 +99,25 @@ class UserListScreen extends Screen
 
     public function saveUser(Request $request, User $user): void
     {
-        $request->validate([
+        $data = $request->validate([
+            'user.name' => 'required|string|max:255',
             'user.email' => [
+                'email', 'max:255',
                 'required',
                 Rule::unique(User::class, 'email')->ignore($user),
             ],
         ]);
 
-        $user->fill($request->input('user'))->save();
+        $user->fill($data['user'])->save();
 
         Toast::info(__('User was saved.'));
     }
 
     public function remove(Request $request): void
     {
-        User::findOrFail($request->get('id'))->delete();
+        $user = User::findOrFail($request->integer('id'));
+        abort_if($user->is(auth()->user()), 403);
+        $user->delete();
 
         Toast::info(__('User was removed'));
     }

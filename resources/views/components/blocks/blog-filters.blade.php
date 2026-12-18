@@ -6,7 +6,7 @@
             class="filter-tab active"
             data-filter="all"
             onclick="filterBlog(this,'all')">
-            Все
+            {{ ui_text('Все') }}
         </button>
         @foreach ($tags as $tag)
             <button

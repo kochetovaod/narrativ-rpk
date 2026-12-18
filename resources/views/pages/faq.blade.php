@@ -1,14 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'FAQ — Нарратив')
+@section('meta')
+    @include('layouts.partials.metadata', ['entity' => $page])
+@endsection
+
+@section('title', ui_text('FAQ — Нарратив'))
 
 @section('content')
+    @push('info-blocks')
+        <x-blocks.info-blocks :record="$page" />
+    @endpush
     <x-sections.hero
         :current="$page->title"
         itemtype="FAQPage"
+        :alt="$page->preview_alt ?: $page->title"
         :image="$page->preview->url"
         :label="setting('faq.hero.label')"
-        :title="setting('faq.hero.title')"
+        :title="$page->h1 ?: setting('faq.hero.title', $page->title)"
         :subtitle="setting('faq.hero.subtitle')" />
 
     <section class="section section--dark">
@@ -21,7 +29,7 @@
                         <span class="faq-nav__search-icon">
                             <x-icon name="search" width="16" height="16" />
                         </span>
-                        <input type="text" placeholder="Поиск по вопросам..." id="faqSearch"
+                        <input type="text" placeholder="{{ ui_text('Поиск по вопросам...') }}" id="faqSearch"
                             oninput="searchFaq(this.value)">
                     </div>
 
@@ -44,9 +52,8 @@
                         <div class="faq-no-results__icon">
                             <x-icon name="search" width="32" height="32" />
                         </div>
-                        <div class="nothing-found">Ничего не найдено</div>
-                        <div class="nothing-found-txt">Попробуйте
-                            другой запрос или задайте вопрос напрямую — мы ответим быстро.</div>
+                        <div class="nothing-found">{{ ui_text('Ничего не найдено') }}</div>
+                        <div class="nothing-found-txt">{{ ui_text('Попробуйте другой запрос или задайте вопрос напрямую — мы ответим быстро.') }}</div>
                     </div>
                     @foreach ($categories as $category)
                         <div class="faq-section" id="{{ $category->slug }}">
@@ -83,7 +90,18 @@
     </section>
 
 
-    <x-sections.cta />
+    <section class="section section--gray">
+        <div class="container">
+            <form action="{{ route('feedback') }}" method="post" class="contact-form-block form feedback-question" data-feedback>
+                <h2>{{ ui_text('Задать вопрос') }}</h2>
+                @include('components.blocks.feedback-fields', ['type' => 'question'])
+                <label>{{ ui_text('Электронная почта') }}<input type="email" name="email" required maxlength="254" class="form__input"></label>
+                <label>{{ ui_text('Вопрос') }}<textarea name="message" required maxlength="5000" class="form__textarea"></textarea></label>
+                <label><input name="consent" type="checkbox" required> {{ ui_text('Согласен на обработку') }} <a href="{{ route('privacy') }}">{{ ui_text('персональных данных') }}</a></label>
+                <button class="btn btn--primary" type="submit">{{ ui_text('Отправить вопрос') }}</button>
+            </form>
+        </div>
+    </section>
     <script>
         function toggleFaq(el) {
             const isOpen = el.classList.contains('open');
@@ -122,11 +140,17 @@
             items.forEach(item => {
                 const qEl = item.querySelector('.faq-q__text');
                 if (!q) {
-                    qEl.innerHTML = qEl.textContent;
+                    qEl.textContent = qEl.textContent;
                     return;
                 }
                 const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                qEl.innerHTML = qEl.textContent.replace(new RegExp(esc, 'gi'), m => `<mark>${m}</mark>`);
+                const parts = qEl.textContent.split(new RegExp('(' + esc + ')', 'gi'));
+                qEl.replaceChildren(...parts.map((part, index) => {
+                    if (index % 2 === 0) return part;
+                    const mark = document.createElement('mark');
+                    mark.textContent = part;
+                    return mark;
+                }));
             });
         }
 

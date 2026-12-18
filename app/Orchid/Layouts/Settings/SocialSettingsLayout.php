@@ -7,6 +7,7 @@ class SocialSettingsLayout extends AbstractSettingsLayout
     protected function settingFields(): array
     {
         return [
+            'social_max' => 'string',
             'social_vk' => 'string',
             'social_telegram' => 'string',
             'social_whatsapp' => 'string',
@@ -19,6 +20,7 @@ class SocialSettingsLayout extends AbstractSettingsLayout
     protected function label(string $key): string
     {
         $labels = [
+            'social_max' => 'MAX (HTTPS-ссылка на чат)',
             'social_vk' => 'ВКонтакте',
             'social_telegram' => 'Telegram канал',
             'social_whatsapp' => 'WhatsApp',

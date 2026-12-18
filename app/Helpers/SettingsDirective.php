@@ -10,7 +10,7 @@ class SettingsDirective
     {
         // @setting('site_name')
         Blade::directive('setting', function ($expression) {
-            return "<?php echo app(\App\Services\SettingsService::class)->get($expression); ?>";
+            return "<?php echo e(app(\App\Services\SettingsService::class)->get($expression)); ?>";
         });
 
         // @image('site_logo', 'default.jpg')
@@ -19,7 +19,7 @@ class SettingsDirective
             $key = trim($params[0]);
             $default = isset($params[1]) ? trim($params[1]) : 'null';
 
-            return "<?php echo app(\App\Services\SettingsService::class)->getImageUrl($key, $default); ?>";
+            return "<?php echo e(app(\App\Services\SettingsService::class)->getImageUrl($key, $default)); ?>";
         });
     }
 }

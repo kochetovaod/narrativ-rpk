@@ -4,11 +4,11 @@ namespace App\Orchid\Screens\Lead;
 
 use App\Models\Lead;
 use App\Orchid\Layouts\Lead\LeadListLayout;
-use App\Orchid\Layouts\Lead\LeadMetricsLayout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Orchid\Screen\Actions\Link;
 use Orchid\Screen\Screen;
+use Orchid\Support\Facades\Layout;
 
 class LeadListScreen extends Screen
 {
@@ -22,10 +22,18 @@ class LeadListScreen extends Screen
      */
     public $description = 'CRM - все входящие заявки и лиды';
 
-    /**
-     * @var array
-     */
-    public $permission = 'platform.leads.list';
+    public function permission(): array
+    {
+        return ['platform.leads.list', 'platform.leads.view', 'platform.leads.edit'];
+    }
+
+    private function filtered()
+    {
+        return Lead::with(['assignedTo', 'processedBy'])->filters()
+            ->when(request()->boolean('attention'), fn ($query) => $query->requiringAttention())
+            ->when(request()->boolean('overdue'), fn ($query) => $query->overdue())
+            ->defaultSort('created_at', 'desc');
+    }
 
     /**
      * Query data.
@@ -37,13 +45,11 @@ class LeadListScreen extends Screen
                 'total' => Lead::count(),
                 'new' => Lead::where('status', 'new')->count(),
                 'in_progress' => Lead::whereIn('status', ['assigned', 'in_progress', 'waiting'])->count(),
-                'overdue' => Lead::requiringAttention()->count(),
+                'attention' => Lead::requiringAttention()->count(),
+                'overdue' => Lead::overdue()->count(),
                 'conversion' => Lead::getConversionRate(),
             ],
-            'leads' => Lead::with(['assignedTo', 'processedBy'])
-                ->filters()
-                ->defaultSort('created_at', 'desc')
-                ->paginate(),
+            'leads' => $this->filtered()->paginate()->withQueryString(),
         ];
     }
 
@@ -55,11 +61,11 @@ class LeadListScreen extends Screen
         return [
             Link::make('Создать заявку')
                 ->icon('bs.plus')
-                ->route('platform.leads.create'),
+                ->route('platform.leads.create')->canSee(auth()->user()->hasAccess('platform.leads.edit')),
 
             Link::make('Экспорт')
                 ->icon('bs.download')
-                ->route('platform.leads.export'),
+                ->route('platform.leads.export', request()->only(['filter', 'sort', 'attention', 'overdue']))->canSee(auth()->user()->hasAccess('platform.leads.export')),
         ];
     }
 
@@ -69,7 +75,11 @@ class LeadListScreen extends Screen
     public function layout(): array
     {
         return [
-            LeadMetricsLayout::class,
+            Layout::metrics([
+                'Всего заявок' => 'metrics.total', 'Новые' => 'metrics.new',
+                'В работе' => 'metrics.in_progress', 'Требуют внимания' => 'metrics.attention', 'Просрочены' => 'metrics.overdue',
+                'Конверсия, %' => 'metrics.conversion',
+            ]),
             LeadListLayout::class,
         ];
     }
@@ -79,24 +89,8 @@ class LeadListScreen extends Screen
      */
     public function export(Request $request)
     {
-        $query = Lead::query();
-
-        // Применяем фильтры из запроса
-        if ($request->filled('filter')) {
-            foreach ($request->filter as $field => $value) {
-                if ($value) {
-                    $query->where($field, 'LIKE', "%{$value}%");
-                }
-            }
-        }
-
-        // Фильтр по дате
-        if ($request->filled('created_at')) {
-            [$start, $end] = explode(' - ', $request->created_at);
-            $query->whereBetween('created_at', [$start, $end]);
-        }
-
-        $leads = $query->get();
+        abort_unless($request->user()->hasAccess('platform.leads.export'), 403);
+        $leads = $this->filtered()->get();
 
         $filename = 'leads_export_'.date('Y-m-d_His').'.csv';
         $handle = fopen('php://temp', 'w+');
@@ -119,11 +113,11 @@ class LeadListScreen extends Screen
             'Бюджет',
             'Сообщение',
             'Ответственный',
-        ], ';'); // Используем точку с запятой как разделитель для Excel
+        ], ';', '"', ''); // Используем точку с запятой как разделитель для Excel
 
         // Данные
         foreach ($leads as $lead) {
-            fputcsv($handle, [
+            $cells = [
                 $lead->id,
                 $lead->lead_number,
                 $lead->created_at?->format('d.m.Y H:i'),
@@ -138,7 +132,9 @@ class LeadListScreen extends Screen
                 $lead->budget_range ?? '',
                 $lead->message ?? '',
                 $lead->assignedTo?->name ?? '',
-            ], ';');
+            ];
+            $safe = array_map(fn ($value) => preg_match('/^[\s]*[=+@-]/u', (string) $value) ? "'".$value : $value, $cells);
+            fputcsv($handle, $safe, ';', '"', '');
         }
 
         rewind($handle);

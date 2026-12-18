@@ -24,20 +24,19 @@ class LeadSeeder extends Seeder
      */
     public function run(): void
     {
-        // Получаем или создаем менеджеров
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Заполнение демонстрационными данными разрешено только локально и в тестах.');
+        }
+
+        // Отдельные учётные записи для тестовых заявок не создаём.
         $managers = User::whereHas('roles', function ($query) {
             $query->where('slug', 'manager');
         })->get();
 
         if ($managers->isEmpty()) {
-            $manager = User::factory()->create([
-                'name' => 'Менеджер Иванов',
-                'email' => 'manager@narrative.ru',
-                'password' => bcrypt('password'),
-            ]);
-            $manager->roles()->attach(2); // предполагаем, что role_id=2 для менеджера
+            $this->command?->warn('Нет менеджера. Тестовые заявки пропущены.');
 
-            $managers = collect([$manager]);
+            return;
         }
 
         // Создаем 50 тестовых заявок

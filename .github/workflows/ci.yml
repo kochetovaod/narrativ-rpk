@@ -1,0 +1,109 @@
+name: Narrativ CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+      - 'ai/**'
+      - 'task/**'
+      - 'codex/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Laravel 12 / PHP 8.4 / Node 22
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://localhost
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      BROADCAST_CONNECTION: 'null'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, pdo_mysql, intl, gd, zip, dom, xml, fileinfo, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Check Git scope and runtime
+        run: |
+          set -euo pipefail
+          php -v
+          php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 4 && extension_loaded("mbstring") && extension_loaded("pdo_sqlite") ? 0 : 1);'
+          node --version
+          node --test .github/scripts/check-files.test.mjs
+          node .github/scripts/check-files.mjs
+          test ! -f .env
+          test ! -f bootstrap/cache/config.php
+
+      - name: Prepare disposable application key
+        run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: Install locked dependencies
+        run: |
+          set -euo pipefail
+          composer validate --no-check-publish
+          composer install --no-interaction --prefer-dist --no-progress
+          composer check-platform-reqs
+          npm ci
+
+      - name: Syntax, Vite and isolated tests
+        run: |
+          set -euo pipefail
+          git ls-files -z -- '*.php' |
+          while IFS= read -r -d '' file; do
+            case "$file" in *.blade.php) continue ;; esac
+            php -n -l "$file" >/dev/null
+          done
+          npm run build
+          test -s public/build/manifest.json
+          vendor/bin/phpunit --do-not-cache-result
+          php artisan config:cache
+          php artisan route:cache
+          php artisan route:list --path=feedback
+
+      - name: Check local installation helper in a temporary directory
+        run: |
+          set -euo pipefail
+          root="$(mktemp -d)"
+          mkdir -p "$root/scripts"
+          cp scripts/prepare-local.php "$root/scripts/"
+          php "$root/scripts/prepare-local.php"
+          test -s "$root/.env"
+          grep -Fxq 'APP_ENV=local' "$root/.env"
+          grep -Fxq 'DB_HOST=127.0.0.1' "$root/.env"
+          grep -Fxq 'MAIL_MAILER=array' "$root/.env"
+          before="$(sha256sum "$root/.env")"
+          if php "$root/scripts/prepare-local.php"; then
+            echo "Setup unexpectedly overwrote an existing environment" >&2
+            exit 1
+          fi
+          test "$(sha256sum "$root/.env")" = "$before"

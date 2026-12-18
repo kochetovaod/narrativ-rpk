@@ -97,7 +97,7 @@ class Product extends Model implements HasCropperConfig
     {
         return $this->belongsToMany(Portfolio::class, 'portfolio_products')
             ->withTimestamps()
-            ->orderBy('portfolios.sort');
+            ->orderBy('portfolio.sort');
     }
 
     public function filterValues(): BelongsToMany

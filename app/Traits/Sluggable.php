@@ -15,13 +15,16 @@ use Cviebrock\EloquentSluggable\SluggableScopeHelpers;
  */
 trait Sluggable
 {
-    use BaseSluggable, SluggableScopeHelpers;
+    use BaseSluggable, SluggableScopeHelpers {
+        BaseSluggable::bootSluggable as private registerSlugObserver;
+    }
 
     /**
      * Boot the trait
      */
     public static function bootSluggable(): void
     {
+        static::registerSlugObserver();
         // При восстановлении модели после soft delete
         static::restoring(function ($model) {
             if (method_exists($model, 'needsSlugUpdate') && $model->needsSlugUpdate()) {

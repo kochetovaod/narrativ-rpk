@@ -1,6 +1,6 @@
 .steps-container {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0;
     position: relative;
     margin-top: 60px;
@@ -18,7 +18,8 @@
 
 .step-item {
     text-align: center;
-    padding: 0 20px;
+    padding: 0 16px;
+    overflow-wrap: anywhere;
     position: relative;
     z-index: 1;
 }
@@ -49,4 +50,14 @@
     font-size: 13px;
     color: var(--color-text-dim);
     line-height: 1.6;
+}
+
+@media (max-width: 1024px) {
+    .steps-container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+    .steps-divider { display: none; }
+}
+
+@media (max-width: 640px) {
+    .steps-container { grid-template-columns: minmax(0, 1fr); margin-top: 32px; }
+    .step-number { width: 54px; height: 54px; margin-bottom: 12px; }
 }

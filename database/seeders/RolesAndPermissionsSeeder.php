@@ -9,23 +9,21 @@ class RolesAndPermissionsSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Заполнение демонстрационными данными разрешено только локально и в тестах.');
+        }
+
         // Администратор (полный доступ)
-        Role::updateOrCreate(
+        Role::firstOrCreate(
             ['slug' => 'admin'],
             [
                 'name' => 'Администратор',
-                'permissions' => [
-                    'platform.index' => true,
-                    'platform.systems.roles' => true,
-                    'platform.systems.users' => true,
-                    'platform.systems.attachment' => true,
-                    // Все остальные права
-                ],
+                'permissions' => \Orchid\Support\Facades\Dashboard::getAllowAllPermission()->all(),
             ]
         );
 
         // Менеджер (только заявки)
-        Role::updateOrCreate(
+        Role::firstOrCreate(
             ['slug' => 'manager'],
             [
                 'name' => 'Менеджер',

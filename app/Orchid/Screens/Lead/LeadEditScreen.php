@@ -2,16 +2,21 @@
 
 namespace App\Orchid\Screens\Lead;
 
+use App\Enums\LeadPriority;
 use App\Enums\LeadStatus;
+use App\Enums\PreferredContact;
+use App\Enums\RequestType;
+use App\Enums\TaskPriority;
 use App\Models\Lead;
-use App\Models\LeadTask;
 use App\Orchid\Layouts\Lead\LeadEditLayout;
 use App\Orchid\Layouts\Lead\LeadInfoLayout;
 use App\Orchid\Layouts\Lead\LeadStatusHistoryLayout;
 use App\Orchid\Layouts\Lead\LeadTaskModal;
 use App\Orchid\Layouts\Lead\LeadTasksLayout;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Orchid\Screen\Actions\Button;
+use Orchid\Screen\Actions\ModalToggle;
 use Orchid\Screen\Screen;
 use Orchid\Support\Facades\Layout;
 use Orchid\Support\Facades\Toast;
@@ -22,12 +27,12 @@ class LeadEditScreen extends Screen
 
     public function query(Lead $lead): array
     {
-        $lead->load(['statusHistory.creator', 'tasks.assignedTo', 'assignedTo', 'processedBy']);
+        $lead->load(['assignedTo', 'processedBy', 'product', 'service', 'portfolio']);
 
         return [
             'lead' => $lead,
-            'status_history' => $lead->statusHistory()->orderBy('created_at', 'desc')->get(),
-            'tasks' => $lead->tasks()->orderBy('due_date')->get(),
+            'status_history' => $lead->statusHistory()->with('creator')->latest('id')->get(),
+            'tasks' => $lead->tasks()->with('assignedTo')->orderBy('due_date')->get(),
         ];
     }
 
@@ -47,11 +52,18 @@ class LeadEditScreen extends Screen
 
     public function permission(): ?iterable
     {
+        if (request()->isMethod('GET') && request()->routeIs('platform.leads.edit')) {
+            return ['platform.leads.view', 'platform.leads.edit'];
+        }
+
         return ['platform.leads.edit'];
     }
 
     public function commandBar(): array
     {
+        if (! auth()->user()->hasAccess('platform.leads.edit')) {
+            return [];
+        }
         $commands = [
             Button::make('Сохранить')
                 ->icon('bs.check-circle')
@@ -61,13 +73,14 @@ class LeadEditScreen extends Screen
         if ($this->lead->exists) {
             $commands[] = Button::make('Удалить')
                 ->icon('bs.trash')
-                ->method('delete')
+                ->method('delete')->novalidate()->canSee(auth()->user()->hasAccess('platform.leads.delete'))
                 ->confirm('Вы уверены, что хотите удалить эту заявку?');
 
-            if (! in_array($this->lead->status->value, ['converted', 'lost'])) {
+            if ($this->lead->status !== LeadStatus::LOST
+                && ($this->lead->status !== LeadStatus::CONVERTED || ! $this->lead->converted_to_client_id)) {
                 $commands[] = Button::make('Конвертировать в клиента')
                     ->icon('bs.person-up')
-                    ->method('convertToClient')
+                    ->method('convertToClient')->canSee(auth()->user()->hasAccess('platform.clients.edit'))
                     ->confirm('Создать клиента на основе этой заявки?');
             }
 
@@ -83,6 +96,9 @@ class LeadEditScreen extends Screen
 
     public function layout(): array
     {
+        if (! auth()->user()->hasAccess('platform.leads.edit')) {
+            return [LeadInfoLayout::class, LeadStatusHistoryLayout::class];
+        }
         if ($this->lead->exists) {
             return [
                 Layout::tabs([
@@ -92,22 +108,21 @@ class LeadEditScreen extends Screen
                     'Редактирование' => [
                         LeadEditLayout::class,
                     ],
-                    'История статусов' => [
+                    'История и комментарии' => [
                         LeadStatusHistoryLayout::class,
                     ],
                     'Задачи' => [
                         LeadTasksLayout::class,
                         Layout::rows([
-                            // Исправлено: открываем модалку через ->modal(), не ->method()
-                            Button::make('Добавить задачу')
+
+                            ModalToggle::make('Добавить задачу')
                                 ->icon('bs.plus')
-                                ->modal('taskModal')
+                                ->modal('taskModal')->method('createTask')
                                 ->class('btn btn-primary mt-3'),
                         ]),
                     ],
                 ]),
 
-                // Исправлено: модалка объявляется в layout(), не открывается из метода
                 Layout::modal('taskModal', LeadTaskModal::class)
                     ->title('Новая задача')
                     ->applyButton('Создать задачу'),
@@ -123,21 +138,59 @@ class LeadEditScreen extends Screen
     {
         $data = $request->validate([
             'lead.name' => 'required|string|max:255',
-            'lead.phone' => 'required|string|max:20',
+            'lead.phone' => 'nullable|required_without:lead.email|string|max:20',
             'lead.email' => 'nullable|email|max:255',
-            'lead.request_type' => 'required',
-            'lead.status' => 'required',
-            'lead.priority' => 'required',
+            'lead.request_type' => ['required', Rule::enum(RequestType::class)],
+            'lead.status' => [
+                'required', Rule::enum(LeadStatus::class),
+                Rule::when($lead->status !== LeadStatus::CONVERTED, Rule::notIn([LeadStatus::CONVERTED->value])),
+            ],
+            'lead.priority' => ['required', Rule::enum(LeadPriority::class)],
+            'lead.preferred_contact' => ['sometimes', 'required', Rule::enum(PreferredContact::class)],
             'lead.message' => 'nullable|string',
-        ]);
+            'lead.company_name' => 'nullable|string|max:255',
+            'lead.position' => 'nullable|string|max:255',
+            'lead.telegram' => 'nullable|string|max:255',
+            'lead.whatsapp' => 'nullable|string|max:20',
+            'lead.service_type' => 'nullable|string|max:255',
+            'lead.service_id' => 'nullable|integer|exists:services,id,deleted_at,NULL',
+            'lead.product_id' => 'nullable|integer|exists:products,id,deleted_at,NULL',
+            'lead.portfolio_id' => 'nullable|integer|exists:portfolio,id,deleted_at,NULL',
+            'lead.source' => 'nullable|string|max:100',
+            'lead.campaign' => 'nullable|string|max:255',
+            'lead.call_attempts' => 'sometimes|required|integer|min:0',
+            'lead.budget_from' => 'nullable|numeric|min:0|max:9999999999999.99',
+            'lead.budget_to' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99', Rule::when($request->filled('lead.budget_from'), 'gte:lead.budget_from')],
+            'lead.desired_date' => 'nullable|date',
+            'lead.desired_time' => 'nullable|date_format:H:i',
+            'lead.assigned_to' => 'nullable|integer|exists:users,id',
+            'lead.processed_by' => 'nullable|integer|exists:users,id',
+            'lead.assigned_at' => 'nullable|date',
+            'lead.processed_at' => 'nullable|date',
+            'lead.called_at' => 'nullable|date',
+            'lead.next_call_at' => 'nullable|date',
+            'lead.manager_notes' => 'nullable|string|max:10000',
+            'comment' => 'nullable|string|max:5000',
+            'lead.loss_reason' => 'nullable|string|max:500',
+        ], ['lead.status.not_in' => 'Для конвертации используйте кнопку «Конвертировать в клиента».']);
 
         $isNew = ! $lead->exists;
 
-        $lead->fill($data['lead'])->save();
+        $data['lead']['phone'] ??= '';
+        $lead->getConnection()->transaction(function () use ($lead, $data) {
+            $lead->fill($data['lead']);
+            if ($lead->isDirty('assigned_to')) {
+                $lead->assigned_at = $lead->assigned_to ? now() : null;
+            }
+            if ($lead->isDirty('status') && in_array($lead->status, [LeadStatus::IN_PROGRESS, LeadStatus::CLOSED], true)) {
+                $lead->processed_by ??= auth()->id();
+                $lead->processed_at ??= now();
+            }
+            $lead->saveWithComment($data['comment'] ?? null);
+        });
 
         Toast::info($isNew ? 'Заявка успешно создана' : 'Заявка успешно обновлена');
 
-        // Исправлено: return redirect() — без return редирект не работает в Orchid
         return $isNew
             ? redirect()->route('platform.leads.edit', $lead)
             : back();
@@ -145,22 +198,19 @@ class LeadEditScreen extends Screen
 
     public function delete(Lead $lead): \Illuminate\Http\RedirectResponse
     {
+        abort_unless(auth()->user()->hasAccess('platform.leads.delete'), 403);
         $lead->delete();
         Toast::info('Заявка удалена');
 
-        // Исправлено: return redirect()
         return redirect()->route('platform.leads.list');
     }
 
     public function convertToClient(Lead $lead): void
     {
-        try {
-            $lead->convertToClient();
-            Toast::success('Заявка успешно конвертирована в клиента');
-            // return redirect()->route('platform.clients.edit', $client); // раскомментить когда будет готов экран
-        } catch (\Exception $e) {
-            Toast::error('Ошибка при конвертации: '.$e->getMessage());
-        }
+        abort_unless(auth()->user()->hasAccess('platform.clients.edit'), 403);
+        abort_unless($lead->exists, 404);
+        $lead->convertToClient();
+        Toast::success('Заявка связана с клиентом.');
     }
 
     public function restore(Lead $lead): void
@@ -171,10 +221,10 @@ class LeadEditScreen extends Screen
         Toast::info('Заявка восстановлена');
     }
 
-    public function completeTask(Request $request): void
+    public function completeTask(Request $request, Lead $lead): void
     {
-        // Исправлено: LeadTask передаётся через parameters(), получаем через request
-        $task = LeadTask::findOrFail($request->input('task'));
+
+        $task = $lead->tasks()->findOrFail($request->integer('task'));
         $task->complete();
         Toast::success('Задача выполнена');
     }
@@ -184,12 +234,13 @@ class LeadEditScreen extends Screen
         $data = $request->validate([
             'task.title' => 'required|string|max:255',
             'task.description' => 'nullable|string',
-            'task.priority' => 'required',
+            'task.priority' => ['required', Rule::enum(TaskPriority::class)],
             'task.due_date' => 'nullable|date',
             'task.assigned_to' => 'nullable|integer|exists:users,id',
         ]);
 
-        $lead->tasks()->create($data['task']);
+        abort_unless($lead->exists, 404);
+        $lead->tasks()->create($data['task'] + ['created_by' => auth()->id()]);
 
         Toast::success('Задача добавлена');
     }

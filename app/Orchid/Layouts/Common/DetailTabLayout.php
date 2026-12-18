@@ -42,12 +42,13 @@ class DetailTabLayout extends Rows
     protected function fields(): array
     {
         return [
+            \Orchid\Screen\Fields\Input::make("{$this->prefix}.detail_alt")->title('Описание изображения (ALT)')->maxlength(255),
             Cropper::make("{$this->prefix}.detail_id")
                 ->title('Детальное изображение')
                 ->width($this->imageWidth)
                 ->height($this->imageHeight)
                 ->targetId()
-                ->help("Рекомендуемый размер: {$this->imageWidth}x{$this->imageHeight}px. Изображение будет автоматически конвертировано в WebP."),
+                ->help("Рекомендуемый размер: {$this->imageWidth}x{$this->imageHeight}px."),
 
             Quill::make("{$this->prefix}.content")
                 ->title('Подробное описание')

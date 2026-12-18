@@ -6,10 +6,13 @@
 import './bootstrap';
 
 // Import components
+import './components/theme';
 import './components/slider';
 import './components/faq-accordion';
 import './components/mobile-menu';
-import './components/modal';
+import './components/feedback';
+import './components/sign';
+import './pages/catalog-category';
 import './components/phone-mask';
 import './components/tabs';
 import './components/particles';
@@ -43,9 +46,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     if (pageBody.classList.contains('page-catalog')) {
         import('./pages/catalog');
-    }
-    if (pageBody.classList.contains('page-catalog-category')) {
-        import('./pages/catalog-category');
     }
     if (pageBody.classList.contains('page-contacts')) {
         import('./pages/contacts');

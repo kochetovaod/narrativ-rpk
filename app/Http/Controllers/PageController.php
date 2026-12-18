@@ -17,20 +17,19 @@ use App\Models\Service;
 use App\Models\Slider;
 use App\Models\Tag;
 use App\Models\Technology;
+use App\Services\CatalogListing;
+use App\Services\SiteSearch;
 
 class PageController extends Controller
 {
     // Страницы
     public function about()
     {
-        $page = Page::where('slug', 'about')->first();
-        if ($page) {
-            $page->applySEO(url()->current());
-        }
+        $page = Page::where('slug', 'about')->firstOrFail();
         $works = Portfolio::with('preview')->limit(5)->orderBy('sort')->get();
         $advantages = Advantage::orderBy('sort')->get();
-        $stats = Slider::get();
-        $clients = Client::with('preview')->get();
+        $stats = Slider::whereNotIn('id', setting('hero_slides', []) ?: [])->orderBy('sort')->get();
+        $clients = Client::with('preview')->active()->get();
         $equipment = Equipment::with('preview')->limit(3)->get();
 
         return view('pages.about', compact('page', 'clients', 'equipment', 'stats', 'advantages', 'works'));
@@ -38,20 +37,14 @@ class PageController extends Controller
 
     public function contacts()
     {
-        $page = Page::where('slug', 'contacts')->first();
-        if ($page) {
-            $page->applySEO(url()->current());
-        }
+        $page = Page::where('slug', 'contacts')->firstOrFail();
 
         return view('pages.contacts', compact('page'));
     }
 
     public function equipment()
     {
-        $page = Page::where('slug', 'equipment')->first();
-        if ($page) {
-            $page->applySEO(url()->current());
-        }
+        $page = Page::where('slug', 'equipment')->firstOrFail();
         $equipment = Equipment::with('preview')->get();
         $materials = Material::get();
         $technologies = Technology::get();
@@ -61,8 +54,8 @@ class PageController extends Controller
 
     public function faq()
     {
-        $page = Page::where('slug', 'faq')->first();
-        $categories = FaqCategory::with('questions')->orderBy('sort')->get();
+        $page = Page::where('slug', 'faq')->firstOrFail();
+        $categories = FaqCategory::with(['questions' => fn ($query) => $query->orderBy('sort')])->orderBy('sort')->get();
 
         return view('pages.faq', compact('page', 'categories'));
     }
@@ -77,24 +70,21 @@ class PageController extends Controller
         return view('pages.request');
     }
 
-    public function search()
+    public function search(SiteSearch $search)
     {
-        return view('pages.search');
+        return view('pages.search', $search->results(request()));
     }
 
     // Блог
     public function blogIndex()
     {
         $tags = Tag::all();
-        $categories = BlogCategory::all();
-        $articles = Blog::with('preview')->published()->orderBy('published_at')->get();
-        $article = Blog::with('preview')->orderBy('sort')->first();
-        $page = Page::where('slug', 'blog')->first();
-        if ($page) {
-            $page->applySEO(url()->current());
-        }
+        $categories = BlogCategory::withCount('articles')->get();
+        $articles = Blog::with(['preview', 'category', 'tags'])->latest('published_at')->orderByDesc('id')->get();
+        $featuredArticle = $articles->sortBy('sort')->first();
+        $page = Page::where('slug', 'blog')->firstOrFail();
 
-        return view('pages.blog.index', compact('categories', 'tags', 'page', 'article', 'articles'));
+        return view('pages.blog.index', compact('categories', 'tags', 'page', 'featuredArticle', 'articles'));
     }
 
     // app/Http/Controllers/PageController.php
@@ -108,26 +98,11 @@ class PageController extends Controller
         // Увеличиваем счетчик просмотров
         $article->increment('views');
 
-        // Похожие статьи (из той же категории, исключая текущую)
-        $relatedArticles = Blog::published()
-            ->where('category_id', $article->category_id)
-            ->where('id', '!=', $article->id)
-            ->with(['category', 'preview'])
-            ->limit(3)
-            ->orderBy('published_at', 'desc')
-            ->get();
-
-        // Если похожих статей меньше 3, добираем последние
-        if ($relatedArticles->count() < 3) {
-            $latestArticles = Blog::published()
-                ->where('id', '!=', $article->id)
-                ->with(['category', 'preview'])
-                ->limit(3 - $relatedArticles->count())
-                ->orderBy('published_at', 'desc')
-                ->get();
-
-            $relatedArticles = $relatedArticles->concat($latestArticles);
-        }
+        // Сначала та же категория, затем последние публикации без повторов.
+        $relatedArticles = Blog::with(['category', 'preview', 'tags'])
+            ->whereKeyNot($article->id)
+            ->orderByRaw('case when category_id = ? then 0 else 1 end', [$article->category_id])
+            ->latest('published_at')->orderByDesc('id')->limit(3)->get();
 
         return view('pages.blog.show', compact('article', 'relatedArticles'));
     }
@@ -143,29 +118,28 @@ class PageController extends Controller
 
     public function catalogCategory(ProductCategory $category)
     {
-        $category->load('filters');
-        $products = Product::where('category_id', $category->id)->get();
-        $portfolios = Portfolio::all();
+        $data = app(CatalogListing::class)->data($category, request());
+        $data['portfolios'] = Portfolio::with('preview')
+            ->whereHas('products', fn ($products) => $products->where('products.category_id', $category->id))
+            ->orderBy('sort')->limit(6)->get();
 
-        return view('pages.catalog.category', compact('category', 'products', 'portfolios'));
+        return view('pages.catalog.category', $data);
     }
 
     public function catalogShow(ProductCategory $category, Product $product)
     {
-        $portfolios = Portfolio::all();
+        abort_unless((int) $product->category_id === (int) $category->id, 404);
+        $portfolios = $product->portfolios()->with('preview')->get();
 
-        return view('pages.catalog.show', ['category' => $category, 'product' => $product]);
+        return view('pages.catalog.show', compact('category', 'product', 'portfolios'));
     }
 
     // Портфолио
     public function portfolioIndex()
     {
 
-        $page = Page::where('slug', 'portfolio')->first();
-        if ($page) {
-            $page->applySEO(url()->current());
-        }
-        $works = Portfolio::with('services', 'products')->get();
+        $page = Page::where('slug', 'portfolio')->firstOrFail();
+        $works = Portfolio::with('services', 'products', 'preview', 'detail')->get();
         $allServices = $works->flatMap(function ($work) {
             return $work->services;
         })->unique('id');
@@ -180,35 +154,15 @@ class PageController extends Controller
 
     public function portfolioShow(Portfolio $project)
     {
-        $relatedProjects = Portfolio::with(['services', 'preview'])
-            ->where('id', '!=', $project->id)
-            ->where(function ($query) use ($project) {
-                // Ищем по тем же услугам
-                if ($project->services->isNotEmpty()) {
-                    $query->whereHas('services', function ($q) use ($project) {
-                        $q->whereIn('services.id', $project->services->pluck('id'));
-                    });
-                }
-                // Или по тем же продуктам
-                if ($project->products->isNotEmpty()) {
-                    $query->orWhereHas('products', function ($q) use ($project) {
-                        $q->whereIn('products.id', $project->products->pluck('id'));
-                    });
-                }
-            })
-            ->limit(3)
-            ->get();
+        $project->loadMissing(['preview', 'attachments', 'services', 'products']);
 
-        return view('pages.portfolio.show', compact('project', 'relatedProjects'));
+        return view('pages.portfolio.show', compact('project'));
     }
 
     // Услуги
     public function servicesIndex()
     {
-        $page = Page::where('slug', 'services')->first();
-        if ($page) {
-            $page->applySEO(url()->current());
-        }
+        $page = Page::where('slug', 'services')->firstOrFail();
         $services = Service::with('preview')->get();
 
         return view('pages.services.index', compact('page', 'services'));

@@ -18,6 +18,8 @@ class SEO extends Model
 
     protected $table = 'seo';
 
+    protected $allowedSorts = ['id', 'created_at'];
+
     protected $fillable = [
         'title',
         'description',

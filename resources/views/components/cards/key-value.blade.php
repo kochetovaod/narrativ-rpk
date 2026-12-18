@@ -5,7 +5,7 @@
     @endphp
 @endif
 <div class="cards-grid">
-    @foreach ($items as $index => $item)
+    @foreach (is_array($items) ? $items : [] as $index => $item)
         <div data-index="{{ $index }}"
             class="info_card {{ (floor($index / 2) + ($index % 2)) % 2 == 0 ? 'primary' : 'gold' }}">
             <div class="info_card-value">{{ $item['value'] }}</div>

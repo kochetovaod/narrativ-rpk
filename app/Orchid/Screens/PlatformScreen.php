@@ -1,60 +1,45 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Orchid\Screens;
 
+use App\Models\Lead;
+use App\Orchid\ContentSection;
+use Orchid\Screen\Actions\Link;
 use Orchid\Screen\Screen;
 use Orchid\Support\Facades\Layout;
 
 class PlatformScreen extends Screen
 {
-    /**
-     * Fetch data to be displayed on the screen.
-     *
-     * @return array
-     */
-    public function query(): iterable
+    public function query(): array
     {
         return [];
     }
 
-    /**
-     * The name of the screen displayed in the header.
-     */
-    public function name(): ?string
+    public function name(): string
     {
-        return 'Get Started';
+        return 'Нарратив';
     }
 
-    /**
-     * Display header description.
-     */
-    public function description(): ?string
+    public function description(): string
     {
-        return 'Welcome to your Orchid application.';
+        return 'Управление сайтом';
     }
 
-    /**
-     * The screen's action buttons.
-     *
-     * @return \Orchid\Screen\Action[]
-     */
-    public function commandBar(): iterable
+    public function layout(): array
     {
-        return [];
-    }
+        $user = auth()->user();
+        $links = [Link::make('Мой профиль')->route('platform.profile')];
+        if ($user->hasAnyAccess(['platform.leads.list', 'platform.leads.view', 'platform.leads.edit'])) {
+            $links[] = Link::make('Новые заявки · '.Lead::where('status', 'new')->count())
+                ->route('platform.leads.list', ['filter[status]' => 'new']);
+        }
+        foreach (array_keys(ContentSection::ALL) as $name) {
+            $section = new ContentSection($name);
+            if ($user->hasAnyAccess([$section->route('view'), $section->route('edit')])) {
+                $links[] = Link::make($section->title)->route($section->route('list'));
+            }
+        }
 
-    /**
-     * The screen's layout elements.
-     *
-     * @return \Orchid\Screen\Layout[]
-     */
-    public function layout(): iterable
-    {
-        return [
-            Layout::view('platform::partials.update-assets'),
-            Layout::view('platform::partials.welcome'),
-        ];
+        return [Layout::rows($links)->title('Быстрый переход')];
     }
 }

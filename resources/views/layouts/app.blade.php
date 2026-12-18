@@ -1,8 +1,18 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 
 <head>
     <meta charset="utf-8">
+    {{-- Применяем сохранённую тему до загрузки стилей и первой отрисовки. --}}
+    <script>
+        try {
+            if (localStorage.getItem('narrativ.theme') === 'dark') {
+                document.documentElement.dataset.theme = 'dark';
+            }
+        } catch {
+            // При запрете хранилища остаётся светлая тема.
+        }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="author" content="@setting('site_name')">
@@ -45,7 +55,14 @@
 
     <!-- Main Content -->
     <main>
+        @if (session('feedback') || $errors->any())
+            <div class="container feedback-banner" role="status">{{ session('feedback') ?: $errors->first() }}</div>
+        @endif
         @yield('content')
+        @stack('info-blocks')
+        @if (!request()->routeIs('home') && isset(\App\Services\InterfaceCatalog::PAGES[Route::currentRouteName()]))
+            @include('components.blocks.interface-rows', ['section' => Route::currentRouteName()])
+        @endif
     </main>
 
     <!-- Footer -->
@@ -55,6 +72,7 @@
     @include('layouts.partials.modals.callback')
 
     <!-- Vite JS -->
+    @include('layouts.partials.messages')
     @vite(['resources/js/app.js'])
 
     @stack('scripts')

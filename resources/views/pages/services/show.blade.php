@@ -1,21 +1,29 @@
 @extends('layouts.app')
 
+@section('meta')
+    @include('layouts.partials.metadata', ['entity' => $service])
+@endsection
+
 @section('title', $service->title . ' — Нарратив')
 
 @section('content')
+    @push('info-blocks')
+        <x-blocks.info-blocks :record="$service" />
+    @endpush
     <!-- Page Hero -->
     <x-sections.hero
         :current="$service->title"
         :breadcrumbItems="[
             [
                 'url' => route('services.index'),
-                'title' => 'Услуги',
+                'title' => ui_text('Услуги'),
             ],
         ]"
         itemtype="ServicePage"
+        :alt="$service->preview_alt ?: $service->title"
         :image="$service->preview->url"
-        label="Это мы делаем"
-        :title="$service->title"
+        :label="ui_text('Это мы делаем')"
+        :title="$service->h1 ?: $service->title"
         :subtitle="$service->excerpt" />
 
     <!-- Main content -->
@@ -42,9 +50,9 @@
                         {{-- Цена --}}
                         @if ($service->price_from)
                             <div class="service-sidebar__price">
-                                <span class="service-sidebar__price-label">Стоимость от</span>
+                                <span class="service-sidebar__price-label">{{ ui_text('Стоимость от') }}</span>
                                 <span class="service-sidebar__price-value">
-                                    {{ number_format($service->price_from, 0, '.', ' ') }} ₽
+                                    {{ number_format($service->price_from, 0, '.', ' ') }} {{ ui_text('₽') }}
                                 </span>
                             </div>
                         @endif
@@ -65,7 +73,7 @@
                         @if ($service->guarantee)
                             <div class="service-sidebar__guarantee">
                                 <x-icon name="shield" width="18" height="18" />
-                                <span>Гарантия — <strong>{{ $service->guarantee }}</strong></span>
+                                <span>{{ ui_text('Гарантия —') }} <strong>{{ $service->guarantee }}</strong></span>
                             </div>
                         @endif
                     </div>
@@ -101,13 +109,13 @@
     <!-- Portfolio preview -->
     <section class="section section--dark">
         <div class="container">
-            <div class="section-label">Наши работы по этой услуге</div>
-            <h2 class="section-title">Реализованные проекты</h2>
-            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:40px;">
+            <div class="section-label">{{ ui_text('Наши работы по этой услуге') }}</div>
+            <h2 class="section-title">{{ ui_text('Реализованные проекты') }}</h2>
+            <div class="photo-grid" style="margin-bottom:40px;">
                 @foreach ($service->portfolios()->limit(3)->get() as $work)
                     <a href="{{ route('portfolio.show', $work->slug) }}"
-                        style="border-radius:10px; overflow:hidden; display:block; aspect-ratio:4/3; position:relative;">
-                        <img src="{{ $work->preview->url }}" alt="{{ $work->title }}"
+                        class="photo-frame">
+                        <img src="{{ $work->preview->url }}" alt="{{ $work->preview_alt ?: $work->title }}"
                             style="width:100%;height:100%;object-fit:cover;"
                             onerror="this.parentElement.style.background='#111'">
                         <div
@@ -118,7 +126,7 @@
                 @endforeach
             </div>
             <div style="text-align:center;">
-                <a href="{{ route('portfolio.index') }}" class="btn btn--outline">Смотреть все работы →</a>
+                <a href="{{ route('portfolio.index') }}" class="btn btn--outline">{{ ui_text('Смотреть все работы →') }}</a>
             </div>
         </div>
     </section>

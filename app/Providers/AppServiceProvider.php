@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\SettingsRepositoryInterface;
 use App\Helpers\SettingsDirective;
+use App\Models\Setting;
 use App\Repositories\SettingsRepository;
 use App\Services\SettingsService;
 use Carbon\Carbon;
@@ -29,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Обновляем и общий кэш репозитория, и уже прочитанные значения в текущем запросе.
+        $clearSettings = static fn () => app(SettingsService::class)->clearCache();
+        Setting::saved($clearSettings);
+        Setting::deleted($clearSettings);
+
         Carbon::setLocale('ru');
         // Делаем сервис доступным во всех шаблонах
         view()->composer('*', function ($view) {

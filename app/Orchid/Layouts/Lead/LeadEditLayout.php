@@ -18,6 +18,11 @@ class LeadEditLayout extends Rows
 {
     public function fields(): array
     {
+        $statuses = LeadStatus::options();
+        if ($this->query->get('lead')?->status !== LeadStatus::CONVERTED) {
+            unset($statuses[LeadStatus::CONVERTED->value]);
+        }
+
         return [
             Group::make([
                 Input::make('lead.lead_number')
@@ -26,22 +31,22 @@ class LeadEditLayout extends Rows
                     ->help('Уникальный номер заявки')
                     ->readonly(),
 
-                // Исправлено: убран [option] — Orchid сам маппит enum/array
-                Select::make('lead.status[]')
+                Select::make('lead.status')
                     ->title('Статус')
-                    ->options(LeadStatus::options())
+                    ->fromEnum(LeadStatus::class, 'label')
+                    ->options($statuses)
                     ->required(),
             ]),
 
             Group::make([
-                Select::make('lead.priority[]')
+                Select::make('lead.priority')
                     ->title('Приоритет')
-                    ->options(LeadPriority::options())
+                    ->fromEnum(LeadPriority::class, 'label')
                     ->required(),
 
-                Select::make('lead.request_type[]')
+                Select::make('lead.request_type')
                     ->title('Тип заявки')
-                    ->options(RequestType::options())
+                    ->fromEnum(RequestType::class, 'label')
                     ->required(),
             ]),
 
@@ -54,8 +59,7 @@ class LeadEditLayout extends Rows
                 Input::make('lead.phone')
                     ->title('Телефон')
                     ->placeholder('+7 (999) 123-45-67')
-                    ->mask('+7 (999) 999-99-99')
-                    ->required(),
+                    ->mask('+7 (999) 999-99-99'),
             ]),
 
             Group::make([
@@ -64,9 +68,9 @@ class LeadEditLayout extends Rows
                     ->placeholder('client@example.com')
                     ->type('email'),
 
-                Select::make('lead.preferred_contact[]')
+                Select::make('lead.preferred_contact')
                     ->title('Предпочтительный способ связи')
-                    ->options(PreferredContact::options()),
+                    ->fromEnum(PreferredContact::class, 'label'),
             ]),
 
             Group::make([
@@ -100,6 +104,15 @@ class LeadEditLayout extends Rows
             ]),
 
             Group::make([
+                Select::make('lead.service_id')->title('Услуга')
+                    ->fromModel(\App\Models\Service::class, 'title')->empty('Без услуги'),
+                Select::make('lead.product_id')->title('Товар')
+                    ->fromModel(\App\Models\Product::class, 'title')->empty('Без товара'),
+                Select::make('lead.portfolio_id')->title('Проект')
+                    ->fromModel(\App\Models\Portfolio::class, 'title')->empty('Без проекта'),
+            ]),
+
+            Group::make([
                 Input::make('lead.campaign')
                     ->title('Кампания')
                     ->placeholder('brand'),
@@ -118,12 +131,12 @@ class LeadEditLayout extends Rows
                 Input::make('lead.budget_from')
                     ->title('Бюджет от')
                     ->type('number')
-                    ->mask(['alias' => 'numeric', 'groupSeparator' => ' ', 'autoGroup' => true]),
+                    ->min(0)->step('0.01'),
 
                 Input::make('lead.budget_to')
                     ->title('Бюджет до')
                     ->type('number')
-                    ->mask(['alias' => 'numeric', 'groupSeparator' => ' ', 'autoGroup' => true]),
+                    ->min(0)->step('0.01'),
             ]),
 
             Group::make([
@@ -172,15 +185,19 @@ class LeadEditLayout extends Rows
                     ->format('Y-m-d H:i:s'),
             ]),
 
+            TextArea::make('comment')
+                ->title('Новый комментарий')
+                ->rows(3)
+                ->maxlength(5000)
+                ->help('Будет добавлен в историю с датой и именем сотрудника. Клиенту не отправляется.'),
+
             TextArea::make('lead.manager_notes')
                 ->title('Заметки менеджера')
                 ->rows(5),
 
-            // Исправлено: сравниваем ->value строки, не enum-объект
             TextArea::make('lead.loss_reason')
                 ->title('Причина проигрыша')
-                ->rows(2)
-                ->canSee($this->query->get('lead')?->status?->value === 'lost'),
+                ->rows(2),
         ];
     }
 }

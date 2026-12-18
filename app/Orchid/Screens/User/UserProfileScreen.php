@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Orchid\Screens\User;
 
+use App\Models\User;
 use App\Orchid\Layouts\User\ProfilePasswordLayout;
 use App\Orchid\Layouts\User\UserEditLayout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Orchid\Access\Impersonation;
-use App\Models\User;
 use Orchid\Screen\Action;
 use Orchid\Screen\Actions\Button;
 use Orchid\Screen\Screen;
@@ -38,7 +38,7 @@ class UserProfileScreen extends Screen
      */
     public function name(): ?string
     {
-        return 'My Account';
+        return 'Мой профиль';
     }
 
     /**
@@ -46,7 +46,7 @@ class UserProfileScreen extends Screen
      */
     public function description(): ?string
     {
-        return 'Update your account details such as name, email address and password';
+        return 'Личные данные и пароль.';
     }
 
     /**
@@ -100,16 +100,17 @@ class UserProfileScreen extends Screen
 
     public function save(Request $request): void
     {
-        $request->validate([
-            'user.name'  => 'required|string',
+        $data = $request->validate([
+            'user.name' => 'required|string|max:255',
             'user.email' => [
+                'email', 'max:255',
                 'required',
                 Rule::unique(User::class, 'email')->ignore($request->user()),
             ],
         ]);
 
         $request->user()
-            ->fill($request->get('user'))
+            ->fill($data['user'])
             ->save();
 
         Toast::info(__('Profile updated.'));
@@ -120,7 +121,7 @@ class UserProfileScreen extends Screen
         $guard = config('platform.guard', 'web');
         $request->validate([
             'old_password' => 'required|current_password:'.$guard,
-            'password'     => 'required|confirmed|different:old_password',
+            'password' => 'required|string|min:8|confirmed|different:old_password',
         ]);
 
         tap($request->user(), function ($user) use ($request) {

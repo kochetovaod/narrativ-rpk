@@ -10,9 +10,13 @@ use Orchid\Screen\AsSource;
 class Employee extends Model
 {
     /** @use HasFactory<\Database\Factories\EmployeeFactory> */
-    use AsSource,
+    use \App\Traits\HasAuthor,
+        \App\Traits\Sluggable,
+        AsSource,
         HasFactory,
-        HasMedia;
+        HasMedia,
+        \Illuminate\Database\Eloquent\SoftDeletes,
+        \Orchid\Attachment\Attachable;
 
     protected $table = 'employees';
 
@@ -32,6 +36,7 @@ class Employee extends Model
     ];
 
     protected $casts = [
+        'properties' => 'array',
         'active' => 'boolean',
         'published_at' => 'datetime',
     ];

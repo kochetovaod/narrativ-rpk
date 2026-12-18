@@ -31,7 +31,11 @@ class LeadListLayout extends Table
                 ->sort()
                 ->filter()
                 ->render(function (Lead $lead) {
-                    return Link::make($lead->lead_number)
+                    if (! auth()->user()->hasAnyAccess(['platform.leads.view', 'platform.leads.edit'])) {
+                        return e($lead->lead_number);
+                    }
+
+                    return Link::make($lead->lead_number ?? '#'.$lead->id)
                         ->route('platform.leads.edit', $lead);
                 }),
 
@@ -57,13 +61,13 @@ class LeadListLayout extends Table
             TD::make('phone', 'Телефон')
                 ->filter()
                 ->render(function (Lead $lead) {
-                    return $lead->phone;
+                    return e($lead->phone);
                 }),
 
             TD::make('email', 'Email')
                 ->filter()
                 ->render(function (Lead $lead) {
-                    return $lead->email ?? '-';
+                    return e($lead->email ?? '-');
                 }),
 
             TD::make('request_type', 'Тип')
@@ -96,7 +100,7 @@ class LeadListLayout extends Table
             TD::make('source', 'Источник')
                 ->filter()
                 ->render(function (Lead $lead) {
-                    return $lead->source ?? '-';
+                    return e($lead->source ?? '-');
                 }),
 
             TD::make('is_overdue', 'Просрочено')

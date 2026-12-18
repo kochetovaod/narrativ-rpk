@@ -8,6 +8,7 @@ class EmailSettingsLayout extends AbstractSettingsLayout
     {
         return [
             'email_notifications_enabled' => 'boolean',
+            'email_queue_enabled' => 'boolean',
             'email_admin' => 'string',
             'email_sales' => 'string',
             'email_support' => 'string',
@@ -20,6 +21,7 @@ class EmailSettingsLayout extends AbstractSettingsLayout
     {
         $labels = [
             'email_notifications_enabled' => 'Включить email-уведомления',
+            'email_queue_enabled' => 'Отправлять через очередь (требуется запущенный обработчик notifications)',
             'email_admin' => 'Email для получения уведомлений',
             'email_sales' => 'Email для заказов',
             'email_support' => 'Email техподдержки',

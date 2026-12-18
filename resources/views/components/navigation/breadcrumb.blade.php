@@ -1,5 +1,5 @@
 {{-- resources/views/includes/breadcrumb.blade.php --}}
-@props(['items' => [], 'homeRoute' => 'home', 'homeText' => 'Главная', 'current'])
+@props(['items' => [], 'homeRoute' => 'home', 'homeText' => ui_text('Главная'), 'current'])
 
 <div class="page-hero__breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
     {{-- Главная --}}

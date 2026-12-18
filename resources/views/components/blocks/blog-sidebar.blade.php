@@ -2,12 +2,12 @@
 
 <div class="blog-sidebar">
     <div class="blog-sidebar__block">
-        <div class="blog-sidebar__title">Категории</div>
+        <div class="blog-sidebar__title">{{ ui_text('Категории') }}</div>
         <div class="blog-sidebar__cats">
             <div
                 class="blog-sidebar__cat active"
                 onclick="filterBlogSidebar(this, 'all')">
-                <span>Все статьи</span>
+                <span>{{ ui_text('Все статьи') }}</span>
                 <span class="blog-sidebar__cat-count">{{ $totalCount }}</span>
             </div>
 
@@ -17,7 +17,7 @@
                     onclick="filterBlogSidebar(this, '{{ $category->slug }}')">
                     <span>{{ $category->title }}</span>
                     <span class="blog-sidebar__cat-count">
-                        {{ $category->articles()->published()->count() }}
+                        {{ $category->articles_count }}
                     </span>
                 </div>
             @endforeach
