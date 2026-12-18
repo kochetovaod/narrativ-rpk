@@ -39,7 +39,7 @@ class SeoEntityInfoLayout extends Legend
                         return 'Связанная сущность не найдена';
                     }
 
-                    return $entity->title ?? $entity->name ?? 'Без названия';
+                    return e($entity->title ?? $entity->name ?? 'Без названия');
                 }),
 
             Sight::make('seoable_id', 'ID связанной сущности')

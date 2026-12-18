@@ -3,6 +3,25 @@
 .env
 .env.backup
 .env.production
+.env.*
+!.env.example
+*.sql
+*.sql.*
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.pem
+*.key
+*.pfx
+/backups/
+/composer.phar
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -22,3 +41,9 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Legacy source code snapshots - local only
+/database.md
+/database_seeders.md
+/_database_migrations.md
+/_resources_views_components_sections.md

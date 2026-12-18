@@ -1,41 +1,28 @@
-/**
- * Slider component
- * Handles both main slider and products slider
- */
+// Браузер обрабатывает горизонтальные жесты и привязку к границам слайда.
+document.querySelectorAll('[data-bridge]').forEach((bridge) => {
+    const track = bridge.querySelector('.bridge__track');
+    const steps = [...bridge.querySelectorAll('[data-slide]')];
+    if (!steps.length) return;
+    const current = () => Math.round(track.scrollLeft / track.clientWidth);
+    const show = (index) => {
+        const next = (index + steps.length) % steps.length;
+        track.scrollTo({ left: next * track.clientWidth });
+    };
 
-class Slider {
-    constructor(container, options = {}) {
-        this.container = container;
-        this.options = {
-            slidesToShow: 1,
-            slidesToScroll: 1,
-            autoplay: false,
-            autoplaySpeed: 3000,
-            arrows: true,
-            dots: true,
-            infinite: true,
-            ...options
-        };
-        
-        this.init();
-    }
-    
-    init() {
-        console.log('Slider initialized:', this.container);
-        // Здесь будет логика инициализации слайдера
-    }
-}
-
-// Initialize sliders on page load
-document.addEventListener('DOMContentLoaded', () => {
-    const mainSliders = document.querySelectorAll('.slider--main');
-    const productSliders = document.querySelectorAll('.slider--products');
-    
-    mainSliders.forEach(slider => new Slider(slider));
-    productSliders.forEach(slider => new Slider(slider, {
-        slidesToShow: 4,
-        autoplay: true
-    }));
+    steps.forEach((button, index) => button.addEventListener('click', () => show(index)));
+    bridge.querySelectorAll('[data-step]').forEach((button) => {
+        button.addEventListener('click', () => show(current() + Number(button.dataset.step)));
+    });
+    bridge.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            show(current() + (event.key === 'ArrowRight' ? 1 : -1));
+        }
+    });
+    const sync = () => {
+        const active = current();
+        steps.forEach((button, index) => button.setAttribute('aria-current', String(index === active)));
+    };
+    track.addEventListener('scroll', sync, { passive: true });
+    new ResizeObserver(sync).observe(track);
 });
-
-export default Slider;

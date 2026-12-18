@@ -35,13 +35,11 @@ class LeadStatusHistoryLayout extends Table
                     return '<span class="badge '.$class.'">'.$history->new_status->label().'</span>';
                 }),
 
-            // Исправлено: comment — обычное поле, работает напрямую
             TD::make('comment', 'Комментарий')
-                ->render(fn (LeadStatusHistory $history) => $history->comment ?? '—'),
+                ->render(fn (LeadStatusHistory $history) => nl2br(e($history->comment ?? '—'))),
 
-            // Исправлено: relation через render(), не dot-notation
             TD::make('created_by', 'Изменил')
-                ->render(fn (LeadStatusHistory $history) => $history->creator?->name ?? 'Система'),
+                ->render(fn (LeadStatusHistory $history) => e($history->creator?->name ?? 'Система')),
         ];
     }
 }

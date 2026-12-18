@@ -14,12 +14,6 @@
         transition: transform 0.5s;
     }
 
-    .preview__portfolio-grid {
-        display: grid;
-        grid-template-columns: 2fr 1fr 1fr;
-        grid-template-rows: 260px 260px;
-        gap: 16px;
-    }
 
     .preview__portfolio-card-label {
         position: absolute;
@@ -31,7 +25,7 @@
     }
 
     .preview__portfolio-card-title {
-        opacity: 0;
+        opacity: 1;
         font-size: 20px;
         font-weight: 400;
         color: #fff;
@@ -50,15 +44,15 @@
 <section class="section section--gray" itemscope itemtype="https://schema.org/CollectionPage">
     <div class="container">
         <x-sections.header :label="$label" :title="$title" />
-        <div class="preview__portfolio-grid" itemscope itemtype="https://schema.org/ItemList">
+        <div class="preview__portfolio-grid photo-grid" itemscope itemtype="https://schema.org/ItemList">
             <meta itemprop="numberOfItems" content="{{ count($works) }}" />
             @foreach ($works as $index => $item)
-                <a class="preview__portfolio-card-a" href="{{ route('portfolio.show', $item->slug) }}"
-                    @if ($index === 0) style="grid-row:span 2;" @endif itemprop="itemListElement"
+                <a class="preview__portfolio-card-a photo-frame" href="{{ route('portfolio.show', $item->slug) }}"
+                    itemprop="itemListElement"
                     itemscope itemtype="https://schema.org/ListItem">
                     <meta itemprop="position" content="{{ $index + 1 }}" />
                     <div itemprop="item" itemscope itemtype="https://schema.org/CreativeWork">
-                        <img src="{{ $item->preview->url }}" alt="{{ $item->title }}" itemprop="image" loading="lazy">
+                        <img src="{{ $item->preview->url }}" alt="{{ $item->preview_alt ?: $item->title }}" itemprop="image" loading="lazy">
                         <div class="preview__portfolio-card-label">
                             <div>
                                 <h3 class="preview__portfolio-card-title" itemprop="name">{{ $item->title }} </h3>
@@ -69,6 +63,6 @@
                 </a>
             @endforeach
         </div>
-        <x-ui.btn-route-to :route="route('portfolio.index')" label="Смотреть все проекты" />
+        <x-ui.btn-route-to :route="route('portfolio.index')" :label="ui_text('Смотреть все проекты')" />
     </div>
 </section>

@@ -1,4 +1,4 @@
-        @props(['label', 'title', 'subtitle' => null])
+@props(['label', 'title', 'subtitle' => null])
         <style>
             .section-label {
                 font-size: 12px;
@@ -36,8 +36,11 @@
 
             @media (max-width: 768px) {
                 .section-title {
-                    font-size: 32px;
-                    margin-bottom: 40px;
+                    font-size: clamp(22px, 6.5vw, 32px);
+                    letter-spacing: 1px;
+                    line-height: 1.25;
+                    overflow-wrap: anywhere;
+                    margin-bottom: 32px;
                 }
             }
         </style>

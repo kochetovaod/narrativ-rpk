@@ -444,11 +444,6 @@
 }
 
 /* Partners */
-.partners-track-wrapper {
-    overflow: hidden;
-    margin: 0 -20px;
-    padding: 20px 20px;
-}
 
 .partners-track {
     display: flex;

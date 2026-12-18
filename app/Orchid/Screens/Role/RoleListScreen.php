@@ -29,7 +29,7 @@ class RoleListScreen extends Screen
      */
     public function name(): ?string
     {
-        return 'Role Management';
+        return 'Роли';
     }
 
     /**
@@ -37,7 +37,7 @@ class RoleListScreen extends Screen
      */
     public function description(): ?string
     {
-        return 'A comprehensive list of all roles, including their permissions and associated users.';
+        return 'Настройка прав доступа для групп пользователей.';
     }
 
     public function permission(): ?iterable

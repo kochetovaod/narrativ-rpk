@@ -1,0 +1,163 @@
+html[data-theme="light"] {
+    /* Обложки внутренних страниц */
+    .section--dark, .section--alt, .faq, .portfolio { background: var(--paper); }
+    .section--gray, .catalog-hero, .search-hero, .cat-hero-section { background: var(--sand); }
+    .page-hero::before, .cta-block::before { background: none; }
+    .article-hero {
+        background: var(--sand);
+        height: auto;
+        min-height: clamp(400px, 55svh, 650px);
+        padding-top: 80px;
+    }
+    .article-hero__img { filter: saturate(.8); }
+    .article-hero__overlay {
+        background: linear-gradient(90deg, var(--sand) 0%, #f3eadcf7 25%, #f3eadce8 53%, #f3eadc24 82%);
+    }
+    .page-hero.article-hero__content { padding: clamp(42px, 6vw, 88px) 0; }
+    .article-hero__content .container > * { max-width: min(660px, 51vw); }
+    .page-hero__title, .article-hero__title, .catalog-hero__title, .search-hero__title,
+    .product-info__title, .about-intro__text h2 {
+        font: 400 clamp(36px, 4.7vw, 74px)/1.07 var(--display);
+        color: var(--ink);
+        text-shadow: none;
+        letter-spacing: -.035em;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+    .product-info__title, .about-intro__text h2 { font-size: clamp(32px, 3.2vw, 50px); }
+    .cat-intro .section-title { text-align: left; margin-bottom: 24px; }
+    .cat-feature { min-width: 0; overflow-wrap: anywhere; }
+    .tabs-nav { border-color: var(--line); }
+    .page-hero__breadcrumb, .page-hero__breadcrumb span, .page-hero__breadcrumb a,
+    .breadcrumbs, .breadcrumbs a { color: var(--color-text-dim); text-shadow: none; }
+    .page-hero__breadcrumb a:hover, .breadcrumbs a:hover { color: var(--copper); text-decoration: underline; }
+    .catalog-hero__title-accent, .search-hero__title em { font-style: italic; }
+    .cta-block { background: linear-gradient(120deg, var(--sand), #ebd7bd); border-color: var(--line); }
+
+    /* Карточки, боковые колонки и формы */
+    .cat-card, .case-card, .quiz-q, .adv-card, .about-stat, .advantage-card,
+    .product-card, .filter-block, .cat-feature, .light-type-card, .step-card,
+    .variant-card, .service-sidebar__card, .review-card, .equipment-card, .equipment__card,
+    .icon-card-item, .material-card, .tech-item, .blog-page-card, .blog-sidebar__block,
+    .article-sidebar__block, .author-block, .article-share, .team-card, .partner-logo,
+    .contact-info-card, .contacts-requisites, .contact-form-block, .privacy-meta,
+    .faq-item, .faq-ask, .search-filter-block, .result-card, .popular-block {
+        background: var(--surface);
+        border-color: var(--line);
+    }
+    .cat-card:hover, .case-card:hover, .product-card:hover, .equipment-card:hover,
+    .blog-page-card:hover, .result-card:hover, .icon-card-item:hover {
+        border-color: #b39374;
+        box-shadow: 0 12px 30px #56311312;
+    }
+    .cat-card__image, .case-card__image, .product-gallery__main, .result-card__thumb,
+    .related-card__img, .contacts-map, .about-stats, .partner-logo img { background: var(--sand); }
+    .partner-logo, .partner-logo img { filter: none; }
+    .cta-block__label, .info_card.gold .info_card-value, .equipment-card__num,
+    .project-tag, .cat-badge, .case-card__type, .icon-card-item__tag, .material-tag { color: var(--copper); }
+    .portfolio-stat__num { color: var(--copper); background: none; -webkit-text-fill-color: currentColor; }
+    .adv-card__icon, .cat-feature__icon, .step-number, .step-card__duration, .variant-card__icon,
+    .icon-card-item__icon, .contact-info-card__icon, .material-card__icon, .tech-item__icon,
+    .info_card.primary, .info_card.gold, .spec-item, .param-tag, .work-hours,
+    .product-prop:nth-child(odd), .price-table th, .article-body blockquote, .compare-table th,
+    .faq-section__icon, .faq-nav__item-icon, .faq-q__icon, .faq-nav__count, .blog-sidebar__cat-count {
+        background: var(--sand);
+        border-color: var(--line);
+    }
+
+    /* Текст на светлых поверхностях */
+    .catalog-stat__num, .cat-card__title, .quiz-q__text strong, .adv-card__title,
+    .case-card__title, .empty-state h3, .seo-block__content :is(h2,h3), .product-prop__val,
+    .product-info__price-val, .tab-prose :is(h2,h3), .chars-row__val, .product-card__title,
+    .product-card__price strong, .filter-option:hover .filter-option__label, .cat-toolbar__count strong,
+    .cat-feature__title, .light-type-card__title, .service-body h2, .step-title, .step-card__title,
+    .variant-card__title, .faq-question__text, .price-table td:first-child, .review-name,
+    .equipment-card__title, .spec-item__value, .material-card__name, .material-card__title,
+    .tech-item__title, .icon-card-item__title, .advantage-card__title, .team-card__name,
+    .project-gallery__title, .project-body h2, .process-step__title, .project-result__text,
+    .article-author__name, .article-body :is(h2,h3,blockquote), .compare-table td:first-child,
+    .author-block__name, .related-card__title, .blog-page-card__title, .blog-popular-item__title,
+    .contact-info-card__value, .contacts-requisites h3, .contacts-info-block h2, .work-hours__time,
+    .privacy-content h3, .faq-section__title, .faq-q__text, .nothing-found, .faq-ask__title,
+    .search-hero__meta strong, .results-count strong, .result-card__title, .result-card__price {
+        color: var(--ink);
+    }
+    .catalog-stat__label, .quiz-q__text span, .empty-state, .seo-block__content,
+    .product-prop__key, .product-info__price-label, .product-guarantee, .tab-btn, .tab-empty,
+    .chars-row__key, .param-tag, .product-card__price, .filter-block__title, .filter-block__title span,
+    .filter-option__label, .filter-option__count, .cat-toolbar__count, .adv-card__text, .step-card__text,
+    .variant-card__desc, .price-table th, .price-note, .service-sidebar__title, .service-nav__link,
+    .review-company, .portfolio-stat__label, .process-step__text, .project-result__author,
+    .article-author__role, .article-meta-items, .article-tag, .article-share__label, .article-toc a,
+    .related-card__date, .blog-page-card__meta, .blog-popular-item__date, .pagination__dots,
+    .partner-logo, .contacts-map__placeholder, .work-hours__closed, .faq-nav__item, .faq-nav__search-icon,
+    .faq-nav__count, .faq-section__count, .nothing-found-txt, .faq-no-results__icon, .faq-ask__text,
+    .search-hero__meta, .search-suggest, .search-filter-block__title, .filter-radio__label,
+    .filter-radio__count, .results-count, .sort-label, .result-card__url, .result-card__date,
+    .popular-block__title, .popular-item__query, .popular-item__count { color: var(--muted); }
+    .service-body p, .tab-prose, .faq-answer, .price-table td, .review-text, .project-body :is(p,li),
+    .article-body, .article-body li, .compare-table td, .faq-a__inner, .result-card__excerpt {
+        color: var(--color-text-dim);
+    }
+
+    /* Управление, метки и активные состояния */
+    .filter-tab, .pf-btn, .page-btn, .article-tag, .share-btn, .search-suggest {
+        color: var(--color-text-dim);
+        border-color: #bfa78f;
+    }
+    .product-label, .equipment-card__badge, .article-hero__tag, .blog-page-card__tag, .search-bar__btn,
+    .filter-tab:is(.active,:hover), .pf-btn:is(.active,:hover), .page-btn:is(.active,:hover),
+    .pagination__btn:is(.active,:hover), .variant-card--featured::before {
+        color: var(--surface);
+        background: var(--copper);
+        border-color: var(--copper);
+    }
+    .search-bar__btn:hover { background: var(--color-accent-soft); }
+    .faq-nav__search input, .sort-select, .sort-select option, .search-bar__input {
+        color: var(--ink);
+        background: var(--surface);
+        border-color: #bfa78f;
+    }
+    .faq-nav__search input::placeholder, .search-bar__input::placeholder { color: var(--muted); }
+    .filter-option input[type="checkbox"], .filter-radio input[type="radio"] { border-color: var(--muted); }
+    .filter-option input[type="checkbox"]:checked::after { border-color: var(--surface); }
+    .faq-nav__item:is(.active,:hover), .faq-item.open .faq-q, .faq-q:hover,
+    .faq-section mark, .blog-sidebar__cat:is(.active,:hover), .article-toc a.active,
+    .result-card__type, .result-card mark, .search-suggest:hover, .messenger-btn {
+        background: var(--sand);
+        color: var(--copper);
+        border-color: var(--line);
+    }
+    .tab-btn:is(.active,:hover), .service-nav__link:is(.active,:hover), .article-toc a:hover,
+    .result-card:hover .result-card__title, .blog-page-card:hover .blog-page-card__title,
+    .related-card:hover .related-card__title { color: var(--copper); }
+    .faq-item.open, .messenger-btn:hover { border-color: var(--copper); }
+
+    /* Подписи поверх фотографий */
+    .portfolio-item, .service-card-large, .blog-hero-card, .lightbox {
+        --color-primary: #ffdaac;
+        --color-text-dim: #fff3e4;
+        color: var(--surface);
+    }
+    .service-card-large__overlay, .service-card-large:hover .service-card-large__overlay,
+    .portfolio-item .portfolio-item__overlay {
+        background: linear-gradient(0deg, #261509f5, #28180e88 40%, transparent 85%);
+    }
+    .portfolio-item__meta, .blog-hero-card__meta, .lightbox__desc, .lightbox__counter { color: #fff3e4; }
+    .blog-hero-card__overlay { background: linear-gradient(105deg, #23160df5, #28180e99 50%, #28180e22); }
+    .blog-hero-card__tag, .lightbox .btn--primary { color: var(--ink); background: #ffdaac; }
+    .lightbox__content { background: var(--ink); }
+}
+@media (min-width: 1025px) {
+    html[data-theme="light"] .cat-intro { grid-template-columns: minmax(0, 1fr) 45%; }
+}
+@media (max-width: 1024px) {
+    html[data-theme="light"] .cat-intro { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+}
+@media (max-width: 900px) {
+    html[data-theme="light"] {
+        .article-hero__content .container > * { max-width: 100%; }
+        .article-hero__overlay { background: linear-gradient(115deg, #f3eadcf7, #f3eadcce); }
+        .blog-hero-card__overlay { background: #28180eb0; }
+    }
+}

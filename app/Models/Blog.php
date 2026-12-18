@@ -46,6 +46,7 @@ class Blog extends Model implements HasCropperConfig
     ];
 
     protected $casts = [
+        'properties' => 'array',
         'published_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

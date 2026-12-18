@@ -5,12 +5,12 @@
 }
 
 .columns3 {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 32px;
 }
 
 .columns4 {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 22px;
 }
 
@@ -61,8 +61,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    justify-content: center;
-    justify-content: left;
+    justify-content: flex-start;
     margin-top: 18px;
 }
 
@@ -73,4 +72,25 @@
     background: rgba(0, 196, 184, 0.08);
     padding: 3px 8px;
     border-radius: 100px;
+}
+
+.section:has(> .section__decor) {
+    overflow: clip;
+}
+
+.icon-card-item > div:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1120px) {
+    .icon-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .icon-card-item { padding: 24px 18px; gap: 14px; }
+}
+
+@media (max-width: 640px) {
+    .icon-cards-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .info_card { padding: 18px 6px; overflow-wrap: anywhere; }
+    .info_card-value { font-size: 30px; }
 }

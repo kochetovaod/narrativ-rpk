@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\StatisticsEventType;
-use App\Traits\HasProperties;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -48,7 +47,8 @@ use Jenssegers\Agent\Agent;
 class SiteStatistic extends Model
 {
     use HasFactory;
-    use HasProperties;
+
+    public $timestamps = false;
 
     /**
      * Таблица БД

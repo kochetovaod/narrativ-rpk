@@ -1,10 +1,7 @@
 @extends('layouts.app')
 
 @section('meta')
-    {!! SEO::generate() !!}
-    {!! OpenGraph::generate() !!}
-    {!! Twitter::generate() !!}
-    {!! JsonLd::generate() !!}
+    @include('layouts.partials.metadata', ['entity' => $page])
 @endsection
 
 @section('preload')
@@ -17,14 +14,18 @@
     @endforeach
 @endsection
 @section('content')
+    @push('info-blocks')
+        <x-blocks.info-blocks :record="$page" />
+    @endpush
     <!-- Page Hero -->
 
     <x-sections.hero
         :current="$page->title"
         itemtype="AboutPage"
+        :alt="$page->preview_alt ?: $page->title"
         :image="$page->preview->url"
         :label="setting('about.hero.label')"
-        :title="setting('about.hero.title')"
+        :title="$page->h1 ?: setting('about.hero.title', $page->title)"
         :subtitle="setting('about.hero.subtitle')" />
 
     <x-sections.intro :page="$page">
@@ -37,8 +38,8 @@
 
 
     <x-blocks.icon-cards-grid
-        metaname="Ключевые преимущества компании"
-        metadescription="Преимущества работы с нами, наши сильные стороны и конкурентные преимущества"
+        :metaname="ui_text('Ключевые преимущества компании')"
+        :metadescription="ui_text('Преимущества работы с нами, наши сильные стороны и конкурентные преимущества')"
         iconsize=40
         columns=3
         :label="setting('about.advantages.label')"

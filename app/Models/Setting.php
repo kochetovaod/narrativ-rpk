@@ -8,6 +8,7 @@ use App\Traits\HasAuthor;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Orchid\Filters\Filterable;
 use Orchid\Filters\Types\Like;
 use Orchid\Filters\Types\Where;
@@ -30,6 +31,26 @@ class Setting extends Model
      * Время жизни кэша в секундах (24 часа)
      */
     protected const CACHE_TTL = 86400;
+
+    private const SECRET_PREFIX = 'encrypted:v1:';
+
+    public static function isSecret(string $key): bool
+    {
+        return str_contains($key, 'token') || str_contains($key, 'api_key') || str_contains($key, 'password');
+    }
+
+    public function needsEncryption(): bool
+    {
+        return self::isSecret($this->key) && filled($this->value)
+            && ! str_starts_with($this->value, self::SECRET_PREFIX);
+    }
+
+    public function encryptSecret(): void
+    {
+        if ($this->needsEncryption()) {
+            $this->value = self::SECRET_PREFIX.Crypt::encryptString($this->value);
+        }
+    }
 
     /**
      * The table associated with the model.
@@ -111,15 +132,7 @@ class Setting extends Model
     {
         parent::boot();
 
-        // Очищаем кэш при сохранении
-        static::saved(function () {
-            Cache::forget(self::CACHE_KEY);
-        });
-
-        // Очищаем кэш при удалении
-        static::deleted(function () {
-            Cache::forget(self::CACHE_KEY);
-        });
+        static::saving(fn (self $setting) => $setting->encryptSecret());
     }
 
     /*
@@ -133,7 +146,12 @@ class Setting extends Model
      */
     public function getTypedValueAttribute(): mixed
     {
-        return $this->type->cast($this->value);
+        $value = $this->value;
+        if (self::isSecret($this->key) && str_starts_with((string) $value, self::SECRET_PREFIX)) {
+            $value = Crypt::decryptString(substr($value, strlen(self::SECRET_PREFIX)));
+        }
+
+        return $this->type->cast($value);
     }
 
     /**
@@ -141,7 +159,9 @@ class Setting extends Model
      */
     public function setTypedValueAttribute(mixed $value): void
     {
-        $this->attributes['value'] = $this->type->serialize($value);
+        $raw = $this->type->serialize($value);
+        $this->attributes['value'] = self::isSecret($this->key) && filled($raw)
+            ? self::SECRET_PREFIX.Crypt::encryptString($raw) : $raw;
     }
 
     /**
@@ -149,6 +169,10 @@ class Setting extends Model
      */
     public function getDisplayValueAttribute(): string
     {
+        if (self::isSecret($this->key)) {
+            return filled($this->value) ? '••••••' : '';
+        }
+
         $value = $this->typed_value;
 
         return match ($this->type) {
@@ -306,6 +330,11 @@ class Setting extends Model
         });
     }
 
+    public static function clearCache(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
     /**
      * Получить настройки группы
      */
@@ -334,7 +363,8 @@ class Setting extends Model
      */
     public static function remove(string $key): bool
     {
-        return self::where('key', $key)->delete();
+        // Удаление через модель вызывает событие deleted и сбрасывает оба кэша.
+        return self::where('key', $key)->first()?->delete() ?? false;
     }
 
     /**
@@ -417,6 +447,7 @@ class Setting extends Model
         }
 
         return $query->get()
+            ->reject(fn (self $setting) => self::isSecret($setting->key))
             ->mapWithKeys(function ($setting) {
                 return [$setting->key => [
                     'value' => $setting->typed_value,

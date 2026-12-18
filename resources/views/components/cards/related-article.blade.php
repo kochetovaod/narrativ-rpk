@@ -15,7 +15,7 @@
     <div>
         <div class="related-card__title">{{ $article->title }}</div>
         <div class="related-card__date">
-            {{ $article->published_at->isoFormat('D MMMM YYYY') }}
+            {{ $article->published_at?->isoFormat('D MMMM YYYY') }}
         </div>
     </div>
 </a>

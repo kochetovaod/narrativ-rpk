@@ -13,40 +13,31 @@
             <div class="footer__column">
                 <div class="footer__logo">
                     <a href="{{ route('home') }}">
-                        <img src="@image('site_logo_dark')" alt="Нарратив" class="logo">
+                        <img src="@image('site_logo_dark')" alt="@setting('site_name')" class="logo">
                     </a>
                 </div>
                 <p class="footer__description">@setting('site_description')</p>
                 <div class="footer__social">
-                    <a href="@setting('social_whatsapp')" class="social-icon" aria-label="WhatsApp">
+                    @if ($settings->get('social_whatsapp'))
+                    <a href="@setting('social_whatsapp')" class="social-icon" aria-label="{{ ui_text('WhatsApp') }}">
                         <x-icon name="social_whatsapp" width="24" height="24" />
                     </a>
-                    <a href="@setting('social_telegram')" class="social-icon" aria-label="Telegram">
+                    @endif
+                    @if ($settings->get('social_telegram'))
+                    <a href="@setting('social_telegram')" class="social-icon" aria-label="{{ ui_text('Telegram') }}">
                         <x-icon name="social_telegram" width="24" height="24" />
                     </a>
+                    @endif
+                    @if ($settings->get('social_instagram'))
                     <a href="@setting('social_instagram')" class="social-icon" aria-label="Instagram">
                         <x-icon name="social_instagram" width="24" height="24" />
                     </a>
+                    @endif
                 </div>
             </div>
 
             <div class="footer__column">
-                <h4 class="footer__heading">Услуги</h4>
-                <ul class="footer__links">
-                    @forelse($navServices as $service)
-                        <li>
-                            <a href="{{ route('services.show', $service->slug ?? $service->id) }}">
-                                {{ $service->title }}
-                            </a>
-                        </li>
-                    @empty
-                        <li>Нет доступных услуг</li>
-                    @endforelse
-                </ul>
-            </div>
-
-            <div class="footer__column">
-                <h4 class="footer__heading">Продукция</h4>
+                <h4 class="footer__heading">{{ ui_text('Продукция') }}</h4>
                 <ul class="footer__links">
                     @forelse($navCategories->take(6) as $category)
                         <li>
@@ -55,36 +46,59 @@
                             </a>
                         </li>
                     @empty
-                        <li>Нет доступных категорий</li>
+                        <li>{{ ui_text('Нет доступных категорий') }}</li>
                     @endforelse
                 </ul>
             </div>
 
             <div class="footer__column">
-                <h4 class="footer__heading">Компания</h4>
+                <h4 class="footer__heading">{{ ui_text('Услуги') }}</h4>
                 <ul class="footer__links">
-                    <li><a href="{{ route('about') }}">О нас</a></li>
-                    <li><a href="{{ route('portfolio.index') }}">Портфолио</a></li>
-                    <li><a href="{{ route('blog.index') }}">Блог</a></li>
-                    <li><a href="{{ route('equipment') }}">Оборудование</a></li>
-                    <li><a href="{{ route('faq') }}">FAQ</a></li>
+                    @forelse($navServices as $service)
+                        <li>
+                            <a href="{{ route('services.show', $service->slug ?? $service->id) }}">
+                                {{ $service->title }}
+                            </a>
+                        </li>
+                    @empty
+                        <li>{{ ui_text('Нет доступных услуг') }}</li>
+                    @endforelse
+                </ul>
+            </div>
+
+            <div class="footer__column">
+                <h4 class="footer__heading">{{ ui_text('Компания') }}</h4>
+                <ul class="footer__links">
+                    <li><a href="{{ route('about') }}">{{ ui_text('О нас') }}</a></li>
+                    <li><a href="{{ route('portfolio.index') }}">{{ ui_text('Портфолио') }}</a></li>
+                    <li><a href="{{ route('blog.index') }}">{{ ui_text('Блог') }}</a></li>
+                    <li><a href="{{ route('equipment') }}">{{ ui_text('Оборудование') }}</a></li>
+                    <li><a href="{{ route('faq') }}">{{ ui_text('FAQ') }}</a></li>
+                    <li><a href="{{ route('search') }}">{{ ui_text('Поиск по сайту') }}</a></li>
+                    @include('layouts.partials.tool-links')
                 </ul>
             </div>
             <div class="footer__column">
-                <h4 class="footer__heading">Контакты</h4>
+                <h4 class="footer__heading">{{ ui_text('Контакты') }}</h4>
                 <ul class="footer__contacts">
+                    @if ($settings->get('contact_phone'))
                     <li>
                         <x-icon name="social_phone" width="20" height="20" />
                         <a href="tel:@setting('contact_phone')">@setting('contact_phone')</a>
                     </li>
+                    @endif
+                    @if ($settings->get('contact_email'))
                     <li>
                         <x-icon name="social_email" width="20" height="20" />
                         <a href="mailto:@setting('contact_email')">@setting('contact_email')</a>
                     </li>
+                    @endif
+                    @if ($settings->get('working_hours'))
                     <li>
                         <x-icon name="social_clock" width="20" height="20" />
                         <span>@setting('working_hours')</span>
                     </li>
+                    @endif
                 </ul>
             </div>
         </div>
@@ -94,9 +108,9 @@
                 © 2026 @setting('site_name') Все права защищены.
             </div>
             <div class="footer__legal">
-                <a href="{{ route('privacy') }}">Политика конфиденциальности</a>
+                <a href="{{ route('privacy') }}">{{ ui_text('Политика конфиденциальности') }}</a>
                 <span class="footer__separator">•</span>
-                <a href="#">Карта сайта</a>
+                <a href="#">{{ ui_text('Карта сайта') }}</a>
             </div>
         </div>
     </div>

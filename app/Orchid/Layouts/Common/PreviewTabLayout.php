@@ -42,19 +42,20 @@ class PreviewTabLayout extends Rows
     protected function fields(): array
     {
         return [
+            \Orchid\Screen\Fields\Input::make("{$this->prefix}.preview_alt")->title('Описание изображения (ALT)')->maxlength(255),
             Cropper::make("{$this->prefix}.preview_id")
                 ->title('Изображение для анонса')
                 ->width($this->imageWidth)
                 ->height($this->imageHeight)
                 ->targetId()
-                ->help("Рекомендуемый размер: {$this->imageWidth}x{$this->imageHeight}px. Изображение будет автоматически конвертировано в WebP."),
+                ->help("Рекомендуемый размер: {$this->imageWidth}x{$this->imageHeight}px."),
 
             TextArea::make("{$this->prefix}.excerpt")
-                ->title('Краткое описание (анонс)')
+                ->title($this->prefix === 'faq' ? 'Ответ на вопрос' : 'Краткое описание (анонс)')
                 ->rows(5)
-                ->maxlength(500)
+                ->maxlength(65535)
                 ->placeholder('Введите краткое описание для превью и списков')
-                ->help('Максимум 500 символов. Используется в списках и карточках.'),
+                ->help('Используется в списках и карточках.'),
         ];
     }
 }

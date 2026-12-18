@@ -3,13 +3,18 @@
 namespace App\Orchid\Screens\Seo;
 
 use App\Models\SEO as Seo;
-use App\Orchid\Layouts\Seo\SeoEditLayout;
+use App\Orchid\ContentEditor;
+use App\Orchid\ContentSection;
+use App\Orchid\Layouts\Common\SeoTabLayout;
 use App\Orchid\Layouts\Seo\SeoEntityInfoLayout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Orchid\Screen\Actions\Button;
+use Orchid\Screen\Fields\Select;
 use Orchid\Screen\Screen;
 use Orchid\Support\Facades\Alert;
+use Orchid\Support\Facades\Layout;
 
 class SeoEditScreen extends Screen
 {
@@ -44,7 +49,7 @@ class SeoEditScreen extends Screen
             return 'SEO: '.$title;
         }
 
-        return 'Редактирование SEO';
+        return $this->seo->exists ? 'Редактирование SEO' : 'Создание SEO';
     }
 
     /**
@@ -75,9 +80,11 @@ class SeoEditScreen extends Screen
                 ->parameters(['redirect' => 'edit'])
                 ->class('btn btn-primary me-2'),
 
+            Button::make('Удалить')->method('remove')->novalidate()->canSee($this->seo->exists)
+                ->confirm('Удалить метаданные? Для страницы могут быть созданы значения по умолчанию.'),
             Button::make('Отмена')
                 ->icon('close')
-                ->method('cancel')
+                ->method('cancel')->novalidate()
                 ->confirm('Вы уверены? Несохранённые данные будут потеряны.')
                 ->class('btn btn-secondary'),
         ];
@@ -91,8 +98,10 @@ class SeoEditScreen extends Screen
     public function layout(): array
     {
         return [
-            new SeoEntityInfoLayout($this->seo),
-            new SeoEditLayout($this->seo),
+            $this->seo->exists ? new SeoEntityInfoLayout : Layout::rows([
+                Select::make('target')->title('Запись без SEO')->options($this->targets())->empty('Выберите запись')->required(),
+            ]),
+            new SeoTabLayout,
         ];
     }
 
@@ -103,20 +112,17 @@ class SeoEditScreen extends Screen
     {
         $redirect = $request->get('redirect', 'list');
 
-        // Валидация
-        $request->validate([
-            'seo.title' => 'nullable|string|max:255',
-            'seo.description' => 'nullable|string|max:500',
-            'seo.keywords' => 'nullable|string|max:255',
-            'seo.og_title' => 'nullable|string|max:255',
-            'seo.og_description' => 'nullable|string|max:500',
-            'seo.canonical_url' => 'nullable|string|max:255',
-            'seo.robots' => 'nullable|string|max:50',
-            'seo.og_image_id' => 'nullable|integer|exists:attachments,id',
-        ]);
-
-        // Сохраняем данные
-        $seo->fill($request->get('seo'))->save();
+        $rules = ContentEditor::seoRules();
+        if (! $seo->exists) {
+            $rules['target'] = ['required', 'string', Rule::in(array_keys($this->targets()))];
+        }
+        $data = $request->validate($rules);
+        if (! $seo->exists) {
+            [$name,$id] = explode(':', $data['target'], 2);
+            $model = (new ContentSection($name))->model;
+            $seo->seoable()->associate($model::findOrFail($id));
+        }
+        $seo->fill($data['seo'] ?? [])->save();
 
         Alert::success('SEO данные успешно сохранены.');
 
@@ -136,9 +142,31 @@ class SeoEditScreen extends Screen
         return redirect()->route('platform.seo.list');
     }
 
-    /**
-     * Права доступа
-     */
+    private function targets(): array
+    {
+        $targets = [];
+        foreach (array_keys(ContentSection::ALL) as $name) {
+            $section = new ContentSection($name);
+            if (! $section->hasSeo()) {
+                continue;
+            }
+            foreach ($section->model::doesntHave('seo')->orderBy('title')->pluck('title', 'id') as $id => $title) {
+                $targets["$name:$id"] = $section->title.' · '.$title.' (#'.$id.')';
+            }
+        }
+
+        return $targets;
+    }
+
+    public function remove(Seo $seo)
+    {
+        abort_unless($seo->exists, 404);
+        $seo->delete();
+        Alert::success('SEO-запись удалена.');
+
+        return redirect()->route('platform.seo.list');
+    }
+
     public function permission(): ?array
     {
         return [

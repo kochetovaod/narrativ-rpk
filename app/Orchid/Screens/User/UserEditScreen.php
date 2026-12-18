@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Orchid\Screens\User;
 
+use App\Models\User;
 use App\Orchid\Layouts\Role\RolePermissionLayout;
 use App\Orchid\Layouts\User\UserEditLayout;
 use App\Orchid\Layouts\User\UserPasswordLayout;
 use App\Orchid\Layouts\User\UserRoleLayout;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Orchid\Access\Impersonation;
-use App\Models\User;
 use Orchid\Screen\Action;
 use Orchid\Screen\Actions\Button;
 use Orchid\Screen\Screen;
@@ -38,7 +37,7 @@ class UserEditScreen extends Screen
         $user->load(['roles']);
 
         return [
-            'user'       => $user,
+            'user' => $user,
             'permission' => $user->statusOfPermissions(),
         ];
     }
@@ -48,7 +47,7 @@ class UserEditScreen extends Screen
      */
     public function name(): ?string
     {
-        return $this->user->exists ? 'Edit User' : 'Create User';
+        return $this->user->exists ? 'Редактирование пользователя' : 'Создание пользователя';
     }
 
     /**
@@ -56,7 +55,7 @@ class UserEditScreen extends Screen
      */
     public function description(): ?string
     {
-        return 'User profile and privileges, including their associated role.';
+        return 'Профиль, роли и индивидуальные права доступа.';
     }
 
     public function permission(): ?iterable
@@ -75,7 +74,7 @@ class UserEditScreen extends Screen
     {
         return [
             Button::make(__('Impersonate user'))
-                ->icon('bg.box-arrow-in-right')
+                ->icon('bs.box-arrow-in-right')
                 ->confirm(__('You can revert to your original state by logging out.'))
                 ->method('loginAs')
                 ->canSee($this->user->exists && $this->user->id !== \request()->user()->id),
@@ -83,8 +82,8 @@ class UserEditScreen extends Screen
             Button::make(__('Remove'))
                 ->icon('bs.trash3')
                 ->confirm(__('Once the account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.'))
-                ->method('remove')
-                ->canSee($this->user->exists),
+                ->method('remove')->novalidate()
+                ->canSee($this->user->exists && $this->user->id !== auth()->id()),
 
             Button::make(__('Save'))
                 ->icon('bs.check-circle')
@@ -151,28 +150,28 @@ class UserEditScreen extends Screen
      */
     public function save(User $user, Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
+            'user.name' => 'required|string|max:255',
+            'user.password' => [$user->exists ? 'nullable' : 'required', 'string', 'min:8'],
+            'user.roles' => 'array', 'user.roles.*' => 'integer|distinct|exists:roles,id',
+            'permissions' => 'array', 'permissions.*' => 'boolean',
             'user.email' => [
-                'required',
+                'required', 'email', 'max:255',
                 Rule::unique(User::class, 'email')->ignore($user),
             ],
         ]);
 
-        $permissions = collect($request->get('permissions'))
-            ->map(fn ($value, $key) => [base64_decode($key) => $value])
-            ->collapse()
-            ->toArray();
-
-        $user->when($request->filled('user.password'), function (Builder $builder) use ($request) {
-            $builder->getModel()->password = Hash::make($request->input('user.password'));
+        $values = $data['user'];
+        if (! empty($values['password'])) {
+            $user->password = Hash::make($values['password']);
+        }
+        if (isset($data['permissions'])) {
+            $user->permissions = \App\Orchid\PermissionInput::decode($data['permissions']);
+        }
+        $user->getConnection()->transaction(function () use ($user, $values) {
+            $user->fill(\Illuminate\Support\Arr::only($values, ['name', 'email']))->save();
+            $user->roles()->sync($values['roles'] ?? []);
         });
-
-        $user
-            ->fill($request->collect('user')->except(['password', 'permissions', 'roles'])->toArray())
-            ->forceFill(['permissions' => $permissions])
-            ->save();
-
-        $user->replaceRoles($request->input('user.roles'));
 
         Toast::info(__('User was saved.'));
 
@@ -180,12 +179,13 @@ class UserEditScreen extends Screen
     }
 
     /**
-     * @throws \Exception
-     *
      * @return \Illuminate\Http\RedirectResponse
+     *
+     * @throws \Exception
      */
     public function remove(User $user)
     {
+        abort_if($user->is(auth()->user()), 403);
         $user->delete();
 
         Toast::info(__('User was removed'));

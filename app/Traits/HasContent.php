@@ -29,9 +29,9 @@ trait HasContent
             }
         });
 
-        // При обновлении, если контент изменился, а excerpt не указан явно, обновляем
+        // Сохраняем заполненный редактором анонс при изменении полного текста.
         static::updating(function ($model) {
-            if ($model->isDirty('content') && ! $model->isDirty('excerpt')) {
+            if ($model->isDirty('content') && blank($model->excerpt)) {
                 $model->excerpt = $model->generateExcerptFromContent();
             }
         });

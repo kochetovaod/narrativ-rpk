@@ -1,24 +1,32 @@
 @extends('layouts.app')
 
-@section('title', 'Оборудование — Нарратив')
+@section('meta')
+    @include('layouts.partials.metadata', ['entity' => $page])
+@endsection
+
+@section('title', ui_text('Оборудование — Нарратив'))
 
 @section('content')
+    @push('info-blocks')
+        <x-blocks.info-blocks :record="$page" />
+    @endpush
 
     <x-sections.hero
         :current="$page->title"
         itemtype="AboutPage"
+        :alt="$page->preview_alt ?: $page->title"
         :image="$page->preview->url"
         :label="setting('equipment.hero.label')"
-        :title="setting('equipment.hero.title')"
+        :title="$page->h1 ?: setting('equipment.hero.title', $page->title)"
         :subtitle="setting('equipment.hero.subtitle')" />
 
     <x-sections.intro :page="$page">
-        <x-cards.key-value :items="$page->properties" />
+        <x-cards.key-value :items="$page->getProperties()" />
     </x-sections.intro>
 
     <x-blocks.icon-cards-grid
-        metaname="Технологии"
-        metadescription="Технологии, используемые в производстве"
+        :metaname="ui_text('Технологии')"
+        :metadescription="ui_text('Технологии, используемые в производстве')"
         iconsize=40
         columns=3
         :label="setting('equipment.technology.label')"
@@ -28,8 +36,8 @@
     <x-sections.main-equipment :items="$equipment" />
 
     <x-blocks.icon-cards-grid
-        metaname="Материалы"
-        metadescription="Материалы, используемые в производстве"
+        :metaname="ui_text('Материалы')"
+        :metadescription="ui_text('Материалы, используемые в производстве')"
         iconsize=40
         columns=4
         :label="setting('equipment.material.label')"

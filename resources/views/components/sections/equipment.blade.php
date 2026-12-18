@@ -1,9 +1,9 @@
 @props([
     'equipment',
-    'label' => 'Наше производство',
-    'title' => 'Оборудование',
+    'label' => ui_text('Наше производство'),
+    'title' => ui_text('Оборудование'),
     'subtitle' =>
-        'Собственный цех оснащён современным оборудованием ведущих мировых брендов для любых задач производства.',
+        ui_text('Собственный цех оснащён современным оборудованием ведущих мировых брендов для любых задач производства.'),
 ])
 
 <style>
@@ -57,13 +57,13 @@
     <div class="container">
         <x-sections.header :label="$label" :title="$title" :subtitle="$subtitle" />
         <meta itemprop="numberOfItems" content="{{ count($equipment) }}">
-        <div class="equipment__grid">
+        <div class="equipment__grid photo-grid">
             @foreach ($equipment as $item)
                 <div class="equipment__card" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
                     <meta itemprop="position" content="{{ $loop->index + 1 }}">
                     <div itemprop="item" itemscope itemtype="https://schema.org/HowToTool">
-                        <div class="equipment__card_photo">
-                            <img src="{{ $item->preview->url }}" alt="{{ $item->title }}" loading="lazy"
+                        <div class="equipment__card_photo photo-frame">
+                            <img src="{{ $item->preview->url }}" alt="{{ $item->preview_alt ?: $item->title }}" loading="lazy"
                                 onerror="this.style.display='none'">
                         </div>
                     </div>
@@ -74,6 +74,6 @@
                 </div>
             @endforeach
         </div>
-        <x-ui.btn-route-to :route="route('equipment')" label="Всё оборудование" />
+        <x-ui.btn-route-to :route="route('equipment')" :label="ui_text('Всё оборудование')" />
     </div>
 </section>

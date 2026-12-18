@@ -1,10 +1,7 @@
 @extends('layouts.app')
 
 @section('meta')
-    {!! SEO::generate() !!}
-    {!! OpenGraph::generate() !!}
-    {!! Twitter::generate() !!}
-    {!! JsonLd::generate() !!}
+    @include('layouts.partials.metadata', ['entity' => $article])
 @endsection
 
 @section('preload')
@@ -23,6 +20,9 @@
 @endsection
 
 @section('content')
+    @push('info-blocks')
+        <x-blocks.info-blocks :record="$article" />
+    @endpush
     @php Carbon\Carbon::setLocale('ru'); @endphp
 
     {{-- Прогресс-бар чтения --}}
@@ -75,9 +75,5 @@
             });
         }
 
-        function openCallbackModal() {
-            // Ваша логика открытия модалки с формой обратной связи
-            console.log('Open callback modal');
-        }
     </script>
 @endsection

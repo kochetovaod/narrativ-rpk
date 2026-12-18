@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\HasAuthor;
 use App\Traits\HasContent;
 use App\Traits\HasMedia;
+use App\Traits\HasProperties;
 use App\Traits\HasSEO;
 use App\Traits\Sluggable;
 use App\Traits\SortableActivePublishable;
@@ -25,11 +26,17 @@ class Page extends Model
         HasContent,
         HasFactory,
         HasMedia,
+        HasProperties,
         HasSEO,
         Sluggable,
         SoftDeletes,
         Sortable,
         SortableActivePublishable;
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('sitePages', fn ($query) => $query->whereNull('pages.properties->_internal'));
+    }
 
     protected $fillable = [
         'id',

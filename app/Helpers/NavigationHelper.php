@@ -4,6 +4,7 @@ namespace App\Helpers;
 
 use App\Models\ProductCategory;
 use App\Models\Service;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 class NavigationHelper
@@ -13,12 +14,7 @@ class NavigationHelper
      */
     public static function getServices()
     {
-        return Cache::remember('navigation.services', 3600, function () {
-            return Service::query()
-                ->orderBy('sort', 'asc')
-                ->orderBy('title', 'asc')
-                ->get(['id', 'title', 'slug']);
-        });
+        return self::menu('navigation.services', Service::orderBy('sort')->orderBy('title'));
     }
 
     /**
@@ -26,11 +22,19 @@ class NavigationHelper
      */
     public static function getProductCategories()
     {
-        return Cache::remember('navigation.categories', 3600, function () {
-            return ProductCategory::query()
-                ->orderBy('title', 'asc')
-                ->get(['id', 'title', 'slug']);
-        });
+        return self::menu('navigation.categories', ProductCategory::orderBy('title'));
+    }
+
+    private static function menu(string $key, Builder $query)
+    {
+        // Храним расписание вместе с пунктами, чтобы не ждать истечения кэша после публикации.
+        $items = Cache::remember($key, 3600, fn () => $query->withoutGlobalScope('publication')
+            ->editorialStatus('published')->where('active', true)
+            ->get(['id', 'title', 'slug', 'published_at']));
+        $now = now()->toDateTimeString();
+
+        return $items->filter(fn ($item) => $item->getRawOriginal('published_at') === null
+            || $item->getRawOriginal('published_at') <= $now)->values();
     }
 
     /**

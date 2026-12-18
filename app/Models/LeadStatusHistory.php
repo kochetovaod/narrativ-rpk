@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeadStatusHistory extends Model
 {
+    use \Orchid\Screen\AsSource;
+
     protected $table = 'lead_status_history';
 
     protected $fillable = [

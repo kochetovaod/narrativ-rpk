@@ -44,6 +44,7 @@ class Client extends Model implements HasCropperConfig
     ];
 
     protected $casts = [
+        'properties' => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',

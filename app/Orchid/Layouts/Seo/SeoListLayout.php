@@ -38,7 +38,6 @@ class SeoListLayout extends Table
                 }),
 
             TD::make('entity_title', 'Сущность')
-                ->sort()
                 ->render(function (Seo $seo) {
                     $entity = $seo->seoable;
 
@@ -84,7 +83,7 @@ class SeoListLayout extends Table
                 ->width('150px')
                 ->render(function (Seo $seo) {
                     return $seo->robots
-                        ? "<span class='badge bg-info'>{$seo->robots}</span>"
+                        ? "<span class='badge bg-info'>".e($seo->robots).'</span>'
                         : '<span class="text-muted">По умолчанию</span>';
                 }),
 
@@ -92,7 +91,7 @@ class SeoListLayout extends Table
                 ->width('140px')
                 ->sort()
                 ->render(function (Seo $seo) {
-                    return $seo->created_at->format('d.m.Y H:i');
+                    return $seo->created_at?->format('d.m.Y H:i') ?? '—';
                 }),
 
             TD::make('actions', 'Действия')
@@ -124,54 +123,26 @@ class SeoListLayout extends Table
      */
     protected function getEntityTypeLabel(?string $type): string
     {
-        if (! $type) {
-            return '<span class="text-muted">—</span>';
+        foreach (\App\Orchid\ContentSection::ALL as [$model, $key, $label]) {
+            if ($type === $model) {
+                return $label;
+            }
         }
 
-        $labels = [
-            'App\Models\Service' => 'Услуга',
-            'App\Models\Product' => 'Продукция',
-            'App\Models\Blog' => 'Новость',
-            'App\Models\Portfolio' => 'Портфолио',
-            'App\Models\ProductCategory' => 'Категория',
-            'App\Models\Page' => 'Страница',
-            'App\Models\Client' => 'Клиент',
-        ];
-
-        return $labels[$type] ?? class_basename($type);
+        return e(class_basename($type ?? ''));
     }
 
-    /**
-     * Получить URL редактирования сущности
-     */
     protected function getEntityEditUrl(?string $type, $entity): ?string
     {
-        if (! $type || ! $entity) {
-            return null;
-        }
-
-        $routes = [
-            'App\Models\Service' => 'platform.services.edit',
-            'App\Models\Product' => 'platform.products.edit',
-            'App\Models\Blog' => 'platform.blogs.edit',
-            'App\Models\Portfolio' => 'platform.portfolio-works.edit',
-            'App\Models\ProductCategory' => 'platform.product-categories.edit',
-            'App\Models\Page' => 'platform.pages.edit',
-            'App\Models\Client' => 'platform.clients.edit',
-        ];
-
-        $route = $routes[$type] ?? null;
-
-        if ($route && method_exists($entity, 'exists') && $entity->exists) {
-            return route($route, $entity);
+        foreach (\App\Orchid\ContentSection::ALL as $name => [$model]) {
+            if ($type === $model && auth()->user()->hasAccess("platform.$name.edit")) {
+                return route("platform.$name.edit", $entity->id);
+            }
         }
 
         return null;
     }
 
-    /**
-     * Get the text for the list's empty state.
-     */
     protected function empty(): string
     {
         return 'Нет SEO записей.';

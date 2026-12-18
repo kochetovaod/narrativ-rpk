@@ -13,10 +13,10 @@
 
 @php
     // Берем координаты из пропсов или из настроек
-    $lat = $latitude ?? setting('map_latitude', 55.7558);
-    $lng = $longitude ?? setting('map_longitude', 37.6176);
+    $lat = $latitude ?? setting('map_latitude');
+    $lng = $longitude ?? setting('map_longitude');
     $zoomLevel = $zoom ?? setting('map_zoom', 17);
-    $addressText = $address ?? setting('contact_address', 'Москва');
+    $addressText = $address ?? setting('contact_address');
 
     // Формируем URL для iframe Яндекс.Карт без результатов поиска
     // Используем параметр mode=search? нет, лучше mode=map
@@ -45,7 +45,7 @@
         allowfullscreen
         style="border: 0; display: block; position: absolute; top: 0; left: 0; filter: grayscale(1);"
         {{-- Дополнительный CSS-фильтр для ч/б --}}
-        title="Карта {{ $addressText }}"
+        title="{{ ui_text('Карта') }} {{ $addressText }}"
         loading="lazy"></iframe>
 </div>
 

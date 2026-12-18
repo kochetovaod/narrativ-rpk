@@ -17,7 +17,7 @@ class SeoListScreen extends Screen
     {
         return [
             'seoRecords' => Seo::filters()
-                ->with(['seoable'])
+                ->with(['seoable', 'ogImage'])
                 ->defaultSort('id', 'asc')
                 ->paginate(20),
         ];
@@ -47,7 +47,7 @@ class SeoListScreen extends Screen
     public function commandBar(): iterable
     {
         return [
-            // Фильтр по типам сущностей можно добавить через query params
+            \Orchid\Screen\Actions\Link::make('Добавить SEO')->icon('bs.plus-circle')->route('platform.seo.create'),
         ];
     }
 

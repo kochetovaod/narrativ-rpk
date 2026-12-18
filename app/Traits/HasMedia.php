@@ -15,6 +15,8 @@ use Orchid\Attachment\Models\Attachment;
  */
 trait HasMedia
 {
+    use EditorialContent;
+
     /**
      * Boot the trait
      */

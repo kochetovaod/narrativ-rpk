@@ -1,9 +1,9 @@
-    @props(['items'])
+@props(['items'])
     <section class="section section--gray" itemscope itemtype="https://schema.org/ItemList">
         <div class="container">
             <div class="about-stats">
-                <meta itemprop="name" content="Ключевые показатели компании">
-                <meta itemprop="description" content="Статистика и факты о работе нашей команды">
+                <meta itemprop="name" content="{{ ui_text('Ключевые показатели компании') }}">
+                <meta itemprop="description" content="{{ ui_text('Статистика и факты о работе нашей команды') }}">
                 <meta itemprop="numberOfItems" content="{{ count($items) }}">
 
                 @foreach ($items as $item)

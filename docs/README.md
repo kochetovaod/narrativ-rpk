@@ -1,101 +1,56 @@
-# Сайт компании Нарратив
+# Сайт компании «Нарратив»
 
-## Требования
-- PHP ^8.4
-- Composer
-- MySQL/MariaDB/PostgreSQL/SQLite
-- Node.js & NPM (для фронтенда)
+Публичный сайт с каталогом, услугами, портфолио, блогом и формами обращений. Контент и заявки обслуживает панель Orchid. Для первой правки откройте [AGENTS.md](../AGENTS.md).
 
-## Установка
+| Что нужно узнать | Документ |
+| --- | --- |
+| Как владельцу запустить сайт из Git, загрузить дамп и поручить правки ИИ | [Пошаговая инструкция для Windows](OWNER_GUIDE.md) |
+| Что предусмотрено ТЗ и что уже есть | [Требования](REQUIREMENTS.md) |
+| Как найти обработчик, шаблон и источник данных | [Архитектура](ARCHITECTURE.md) |
+| Как менять внешний вид и поведение страницы | [Дизайн-система](DESIGN_SYSTEM.md) |
+| Какие таблицы связаны и как подготовить данные | [База данных](DATABASE.md) |
+| Как оформить изменение | [Соглашения по коду](CODING_STANDARDS.md) |
+| Как устроены экраны, роли и CRM | [Административная панель](ADMIN_PANEL.md) |
+| Что запускать и как оценить результат | [Тестирование](TESTING.md) |
+| Как работать с доступами, заявками и файлами | [Безопасность](SECURITY.md) |
+| Что предлагается сделать дальше | [Задачи](TASKS.md) |
+| Какие сбои уже известны | [Ошибки](BUGS.md) |
+| Как выпустить сайт, откатить и передать заказчику | [CI/CD и передача](DEPLOYMENT.md) |
+| Как настроить SMTP и подключить Telegram | [Уведомления](NOTIFICATIONS.md) |
+| Что показало ревью и в какой очередности исправлять | [Технический долг](CODE_REVIEW.md) |
+| Что изменилось | [Журнал изменений](CHANGELOG.md) |
 
-### 1. Клонирование репозитория
-```bash
-git clone [repository-url] my-project
-cd my-project
-```
+## Первый запуск с пустой SQLite для разработчика
 
-### 2. Установка зависимостей PHP
-```bash
+Понадобятся PHP `^8.4` с драйвером выбранной БД, Composer, Node.js `^20.19.0 || >=22.12.0` и npm. Версии заданы в [composer.json](../composer.json) и [package-lock.json](../package-lock.json). Для локальной проверки подойдёт SQLite с `pdo_sqlite`. Команды ниже выполняются в PowerShell из корня проекта.
+
+1. Установите зависимости. Создайте локальный файл окружения только при его отсутствии.
+
+```powershell
 composer install
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+npm ci
 ```
 
-### 3. Настройка окружения
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-Отредактируйте `.env` файл, указав параметры подключения к базе данных.
+2. Проверьте `APP_ENV=local`, `APP_URL` и подключение к отдельной локальной БД. Если `APP_KEY` пуст, выполните `php artisan key:generate` один раз. Для SQLite из [.env.example](../.env.example) оставьте `DB_CONNECTION=sqlite` и стандартный путь к файлу.
 
-### 4. Установка зависимостей для фронтенда (опционально)
-```bash
-npm install && npm run build
-```
-
-### 5. Настройка базы данных
-```bash
+```powershell
+if (!(Test-Path database/database.sqlite)) { New-Item -ItemType File database/database.sqlite }
 php artisan migrate
-```
-
-### 6. Создание администратора (для Orchid)
-```bash
-php artisan orchid:admin admin admin@example.com password
-```
-
-### 7. Запуск сервера
-```bash
+if (!(Test-Path public/storage)) { php artisan storage:link }
+npm run build
 php artisan serve
 ```
 
-## Структура проекта
-Проект следует принципам SOLID, DRY, KISS и включает следующие пакеты:
-- **artesaos/seotools** - для SEO оптимизации
-- **cviebrock/eloquent-sluggable** - для создания ЧПУ-ссылок
-- **intervention/image** - для работы с изображениями
-- **maatwebsite/excel** - для импорта/экспорта Excel
-- **orchid/platform** - для административной панели
-- **propaganistas/laravel-phone** - для валидации телефонных номеров
-- **spatie/laravel-image-optimizer** - для оптимизации изображений
-- **spatie/laravel-sitemap** - для генерации sitemap
+3. Откройте адрес из вывода `serve`. Для разработки с обновлением ресурсов запустите `npm run dev` в другом терминале. В Windows с запретом запуска `npm.ps1` используйте `npm.cmd`.
+4. Для доступа к панели в локальной БД используйте интерактивную команду `php artisan orchid:admin`. Фактический адрес можно посмотреть через `php artisan route:list --name=platform.main`.
 
-## Тестирование
-```bash
-php artisan test
-```
+**После миграций база пуста.** Для содержательных проверок нужны данные страниц и вложения. Посмотрите [порядок наполнения](DATABASE.md) и [результаты запуска без данных](TESTING.md). Для копии с реальным наполнением используйте [обезличенный дамп MySQL](OWNER_GUIDE.md).
 
-## Документация
-Документация по проекту находится в директории `/docs`.
+## Скрипты Composer
 
-## Создание моделей, фабрик, миграций и сидеров
+- `composer dev` запускает сервер, очередь, Pail и Vite вместе. Для работы только с сайтом достаточно отдельных команд выше.
+- `composer test` очищает кэш конфигурации и запускает тесты. В подготовленной среде можно вызвать PHPUnit напрямую.
+- `composer setup` включает генерацию ключа и `migrate --force`. Для уже настроенной копии выполняйте только нужные шаги вручную.
 
-```
-php artisan make:model Setting -mfs
-php artisan make:model Client -mfs
-php artisan make:model Equipment -mfs
-php artisan make:model Blog -mfs
-php artisan make:model Slider -mfs
-php artisan make:model Advantage -mfs
-php artisan make:model Page -mfs
-
-php artisan make:model Service -mfs
-php artisan make:model ProductCategory -mfs
-php artisan make:model Product -mfs
-php artisan make:model Portfolio -mfs
-
-php artisan make:model PortfolioService -mfs
-php artisan make:model PortfolioProduct -mfs
-
-php artisan make:model Lead -mfs
-php artisan make:model SEO -mfs
-
-php artisan make:model SiteStatistic -mfs
-php artisan make:model FAQ -mfs
-
-php artisan orchid:rows Settings/GeneralSettingsLayout
-php artisan orchid:rows Settings/ContactsSettingsLayout
-php artisan orchid:rows Settings/SocialSettingsLayout
-php artisan orchid:rows Settings/SeoSettingsLayout
-php artisan orchid:rows Settings/TelegramSettingsLayout
-php artisan orchid:rows Settings/EmailSettingsLayout
-php artisan orchid:rows Settings/DesignSettingsLayout
-php artisan orchid:rows Settings/NotificationsSettingsLayout
-php artisan orchid:rows Settings/AbstractSettingsLayout
+При изменении версий обновляйте инструкции вместе с файлами зависимостей. История команд генерации моделей и экранов доступна в Git. Повторно создавать существующие классы при установке не требуется.

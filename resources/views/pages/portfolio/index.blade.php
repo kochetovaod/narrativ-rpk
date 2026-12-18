@@ -1,22 +1,30 @@
 @extends('layouts.app')
 
-@section('title', 'Портфолио — Нарратив')
+@section('meta')
+    @include('layouts.partials.metadata', ['entity' => $page])
+@endsection
+
+@section('title', ui_text('Портфолио — Нарратив'))
 
 @section('content')
+    @push('info-blocks')
+        <x-blocks.info-blocks :record="$page" />
+    @endpush
     <!-- Page Hero -->
     <x-sections.hero
         :current="$page->title"
         itemtype="PortfolioPage"
+        :alt="$page->preview_alt ?: $page->title"
         :image="$page->preview->url"
         :label="setting('portfolio.hero.label')"
-        :title="setting('portfolio.hero.title')"
+        :title="$page->h1 ?: setting('portfolio.hero.title', $page->title)"
         :subtitle="setting('portfolio.hero.subtitle')" />
 
     <section class="section section--dark">
         <div class="container">
             <!-- Filters -->
             <div class="portfolio-filters">
-                <button class="pf-btn active" onclick="filterPortfolio('all', this)">Все работы</button>
+                <button class="pf-btn active" onclick="filterPortfolio('all', this)">{{ ui_text('Все работы') }}</button>
 
                 @foreach ($allProducts as $product)
                     <button class="pf-btn"
@@ -35,19 +43,9 @@
                 @endforeach
             </div>
 
-            <!-- Masonry grid -->
-            <div class="portfolio-grid" id="portfolioGrid">
+            <div class="portfolio-grid photo-grid" id="portfolioGrid">
                 @foreach ($works as $index => $work)
                     @php
-                        // Определяем класс для сетки
-                        if ($index % 3 == 0) {
-                            $class = 'portfolio-item--wide';
-                        } elseif ($index % 3 == 1) {
-                            $class = 'portfolio-item--sq';
-                        } else {
-                            $class = 'portfolio-item--tall';
-                        }
-
                         // Собираем все категории для этой работы (slug услуг и продуктов)
                         $categories = collect();
                         if ($work->services->isNotEmpty()) {
@@ -58,36 +56,34 @@
                         }
                     @endphp
 
-                    <div class="portfolio-item {{ $class }}"
+                    <div class="portfolio-item photo-frame" role="button" tabindex="0"
+                        aria-label="{{ ui_text('Посмотреть проект') }} {{ $work->title }}"
                         id="project{{ $index }}"
                         data-categories="{{ $categories->implode(',') }}"
                         data-services="{{ $work->services->pluck('slug')->implode(',') }}"
                         data-products="{{ $work->products->pluck('slug')->implode(',') }}"
-                        data-city="Самара"
                         data-title="{{ $work->title }}"
-                        data-year="{{ $work->completed_at }}"
-                        data-client="{{ $work->client->title ?? '' }}"
                         data-excerpt="{{ $work->excerpt }}"
                         data-image="{{ $work->detail->url ?? $work->preview->url }}"
                         data-url="{{ route('portfolio.show', $work->slug) }}"
                         data-index="{{ $index }}">
 
-                        <img src="{{ $work->preview->url }}" alt="{{ $work->title }}"
+                        <img src="{{ $work->preview->url }}" alt="{{ $work->preview_alt ?: $work->title }}"
                             onerror="this.style.background='#1a1a1a'">
 
                         <div class="portfolio-item__overlay">
                             <div class="portfolio-item__title">{{ $work->title }}</div>
                             <div class="portfolio-item__meta">
-                                <span>{{ $work->city ?? 'Самара' }}</span>
+                                <span>{{ $work->city ?? ui_text('Самара') }}</span>
                                 <span>{{ $work->completed_at }}</span>
                             </div>
                         </div>
 
                         <div class="portfolio-item__zoom" onclick="openLightbox({{ $index }})">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">@if ($iconUrl = ui_icon('portfolio-index-1'))<image href="{{ $iconUrl }}" width="100%" height="100%"/>@else
                                 <path d="M10 2h4v4M6 10L14 2M6 14H2v-4" stroke="currentColor" stroke-width="1.4"
                                     stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
+                            @endif</svg>
                         </div>
                     </div>
                 @endforeach
@@ -107,21 +103,7 @@
             <div class="lightbox__info">
                 <h2 class="lightbox__title" id="lbTitle"></h2>
                 <p class="lightbox__desc" id="lbDesc"></p>
-                <div class="lightbox__specs">
-                    <div class="lb-spec">
-                        <span class="lb-spec__label">Город</span>
-                        <span class="lb-spec__val" id="lbCity"></span>
-                    </div>
-                    <div class="lb-spec">
-                        <span class="lb-spec__label">Год</span>
-                        <span class="lb-spec__val" id="lbYear"></span>
-                    </div>
-                    <div class="lb-spec">
-                        <span class="lb-spec__label">Компания</span>
-                        <span class="lb-spec__val" id="lbComp"></span>
-                    </div>
-                </div>
-                <a id="lbLink" href="" class="btn btn--primary">Открыть проект →</a>
+                <a id="lbLink" href="" class="btn btn--primary">{{ ui_text('Открыть проект →') }}</a>
             </div>
         </div>
         <div class="lightbox__counter" id="lbCounter"></div>
@@ -130,16 +112,7 @@
     <section class="section section--dark">
         <div class="container">
             <div class="portfolio-stats">
-                @if (is_string($page->properties) && !empty($page->properties))
-                    @php
-                        $items = json_decode($page->properties, true);
-                    @endphp
-                @else
-                    @php
-                        $items = $page->properties;
-                    @endphp
-                @endif
-                @foreach ($items as $index => $item)
+                @foreach ($page->getProperties() as $index => $item)
                     <div class="material-card">
                         <div class="portfolio-stat__num">{{ $item['value'] }}</div>
                         <div class="portfolio-stat__label">{{ $item['key'] }}</div>
@@ -163,8 +136,13 @@
             projects = Array.from(document.querySelectorAll('.portfolio-item'));
             visibleProjects = [...projects];
 
-            // Добавляем обработчики кликов на элементы (если нужно открывать по клику на весь блок)
             projects.forEach((project, index) => {
+                project.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openLightbox(index);
+                    }
+                });
                 project.addEventListener('click', function(e) {
                     // Проверяем, что клик не по кнопке зума (чтобы не было двойного срабатывания)
                     if (!e.target.closest('.portfolio-item__zoom')) {
@@ -205,11 +183,6 @@
                     visibleProjects.push(item);
                 }
             });
-
-            // Обновляем сетку (если используется masonry)
-            if (window.updateMasonry) {
-                window.updateMasonry();
-            }
         }
 
         // Функция открытия lightbox
@@ -234,11 +207,9 @@
 
             document.getElementById('lbLink').href = p.dataset.url || '#';
             document.getElementById('lbImg').src = p.dataset.image || '';
+            document.getElementById('lbImg').alt = p.dataset.title || '';
             document.getElementById('lbTitle').textContent = p.dataset.title || '';
             document.getElementById('lbDesc').textContent = p.dataset.excerpt || '';
-            document.getElementById('lbCity').textContent = p.dataset.city || 'Самара';
-            document.getElementById('lbYear').textContent = p.dataset.year || '';
-            document.getElementById('lbComp').textContent = p.dataset.client || '—';
             document.getElementById('lbCounter').textContent = (currentIndex + 1) + ' / ' + visibleProjects.length;
         }
 
@@ -258,6 +229,7 @@
 
         // Обработчики клавиш
         document.addEventListener('keydown', function(e) {
+            if (!document.getElementById('lightbox').classList.contains('open')) return;
             if (e.key === 'Escape') {
                 closeLightbox();
             }
@@ -269,16 +241,5 @@
             }
         });
 
-        // Если используется masonry (например, Masonry.js или Isotope)
-        function initMasonry() {
-            // Здесь можно инициализировать Masonry если нужно
-            // const grid = document.querySelector('.portfolio-grid');
-            // new Masonry(grid, { ... });
-        }
-
-        function updateMasonry() {
-            // Обновление masonry после фильтрации
-            // если используется библиотека
-        }
     </script>
 @endpush

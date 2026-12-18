@@ -7,7 +7,7 @@
     {{-- Похожие статьи в сайдбаре --}}
     @if ($relatedArticles->isNotEmpty())
         <div class="article-sidebar__block">
-            <div class="article-sidebar__title">Похожие статьи</div>
+            <div class="article-sidebar__title">{{ ui_text('Похожие статьи') }}</div>
             <div>
                 @foreach ($relatedArticles as $related)
                     <x-cards.related-article :article="$related" />

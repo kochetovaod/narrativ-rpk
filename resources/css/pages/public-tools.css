@@ -1,0 +1,93 @@
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.site-cover { margin-top: 80px; }
+.site-cover :is(img, video, iframe) { display: block; width: 100%; height: clamp(320px,64svh,840px); object-fit: contain; border: 0; }
+.bridge .bridge__steps { overflow-x: auto; }
+.bridge__steps button, .bridge__arrow, .bridge__link { flex: none; }
+html[data-theme] .bridge--gallery .bridge__photo {
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    filter: none;
+    mix-blend-mode: normal;
+}
+html[data-theme] .bridge--gallery .bridge__slide::before { background: linear-gradient(transparent 75%,var(--color-bg-dark)); }
+html[data-theme] .bridge--custom .bridge__title { font-size: clamp(30px,4.6vw,72px); overflow-wrap: anywhere; }
+html[data-theme] .bridge--custom .bridge__title span { font-size: .56em; margin-top: .55em; line-height: 1.22; }
+
+.feedback-question, .sign-order { max-width: 760px; display: grid; gap: 18px; margin: auto; }
+.feedback-question a, .sign-order a, .form__checkbox a { color: var(--color-primary); text-decoration: underline; }
+.feedback-result:not(:empty), .feedback-banner { padding: 14px; border-left: 3px solid var(--color-primary); margin-bottom: 12px; }
+.feedback-banner { margin-top: 98px; }
+.modal__content { max-height: 92svh; overflow-y: auto; }
+.sign-tool { padding-block: 145px 90px; }
+.sign-tool .page-hero__title { margin-bottom: 40px; }
+.sign-layout { display: grid; grid-template-columns: minmax(290px, .75fr) minmax(0,1.35fr); gap: clamp(24px, 5vw, 72px); align-items: start; }
+.sign-fields, .sign-visual { display: grid; gap: 18px; min-width: 0; }
+.sign-fields, .sign-order { background: var(--surface, #171717); border: 1px solid var(--line,#444); border-radius: 16px; padding: clamp(16px,2.4vw,36px); }
+.sign-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.sign-tool label, .sign-tool p { font-size: 14px; font-weight: 500; }
+.sign-tool :is(input:not([type=checkbox],[type=file],[type=range]),select,textarea) {
+    display: block;
+    padding: 10px 12px;
+    width: 100%;
+    margin-top: 6px;
+    font: inherit;
+    border-radius: 7px;
+    background: var(--color-bg-dark);
+    border: 1px solid var(--line,#555);
+    color: var(--color-text-white);
+}
+.sign-tool input[type=color] { height: 46px; }
+.sign-tool input[type=range] { width: 100%; display: block; margin-top: 10px; }
+.sign-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.sign-row .btn { padding: 10px 16px; }
+.sign-row label:focus-within { outline: 2px solid currentColor; }
+.sign-tool canvas { cursor: move; touch-action: none; width: 100%; height: auto; border-radius: 12px; }
+.sign-total { border-block: 1px solid var(--line,#555); padding-block: 18px; }
+.sign-total output { color: var(--color-primary); display: block; font-size: clamp(28px,3vw,48px); font-weight: 600; }
+.sign-switch { color: var(--color-primary); font-weight: 600; }
+.sign-order { margin-top: 48px; }
+.sign-order h2 { font-size: clamp(22px,3vw,32px); }
+.sign-sample {
+    background: repeating-linear-gradient(#342b26 0 42px,#241b16 42px 44px);
+    border-radius: 12px;
+    display: grid;
+    min-height: 220px;
+    place-items: center;
+    padding: 24px;
+    overflow-wrap: anywhere;
+    font: bold clamp(32px,4vw,68px)/1.18 Arial,sans-serif;
+    text-align: center;
+}
+.sign-sample span { text-shadow: 0 4px #180f08,0 6px 12px #160e05; }
+.sign-sample [data-kind=neon] { text-shadow: 0 0 17px currentColor; }
+.sign-sample [data-kind=box] { padding: 10px 18px; border: 2px solid; background: #201918; }
+@media (max-width: 850px) {
+    .sign-layout { grid-template-columns: minmax(0,1fr); }
+    .sign-tool { padding-block: 122px 52px; }
+    .sign-tool .page-hero__title { font-size: clamp(29px,7vw,46px); }
+}
+@media (max-width: 520px) {
+    .sign-order .sign-pair { grid-template-columns: minmax(0,1fr); }
+    .sign-visual { gap: 14px; }
+    .sign-row { gap: 10px; }
+    .sign-tool .btn { padding-inline: 14px; }
+}
+
+.interface-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 24px;
+    padding-block: 32px;
+    border-block-start: 1px solid var(--line, #555);
+}
+.interface-rows li { display: flex; align-items: center; gap: 12px; }
+.interface-rows li, .lead-advantage { overflow-wrap: anywhere; }
+.interface-rows .icon, .lead-advantage .icon { flex: none; color: var(--color-primary); }
+.page-home .lead-advantage.has-icon::before { display: none; }

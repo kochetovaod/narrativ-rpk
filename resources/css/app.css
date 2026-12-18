@@ -86,7 +86,6 @@ ul {
 @import "./components/forms/multi-step.css";
 @import "./components/modals/callback.css";
 @import "./components/modals/lightbox.css";
-@import "./components/modals/quick-view.css";
 @import "./components/navigation/breadcrumbs.css";
 @import "./components/navigation/filter-tabs.css";
 @import "./components/navigation/pagination.css";
@@ -108,6 +107,11 @@ ul {
 @import "./pages/equipment.css";
 @import "./components/cards/cards.css";
 @import "./components/sections/page-hero.css";
+@import "./components/photo-grid.css";
+@import "./pages/home-sections.css";
+@import "./themes/light.css";
+@import "./themes/light-pages.css";
+@import "./pages/public-tools.css";
 /* ==========================================
    Responsive Styles
    ========================================== */

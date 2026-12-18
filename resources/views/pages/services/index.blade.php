@@ -1,29 +1,37 @@
 @extends('layouts.app')
 
-@section('title', 'Услуги — Нарратив')
+@section('meta')
+    @include('layouts.partials.metadata', ['entity' => $page])
+@endsection
+
+@section('title', ui_text('Услуги — Нарратив'))
 
 @section('content')
+    @push('info-blocks')
+        <x-blocks.info-blocks :record="$page" />
+    @endpush
     <!-- Page Hero -->
     <x-sections.hero
         :current="$page->title"
-        itemtype="ServivePage"
+        itemtype="ServicePage"
+        :alt="$page->preview_alt ?: $page->title"
         :image="$page->preview->url"
         :label="setting('services.hero.label')"
-        :title="setting('services.hero.title')"
+        :title="$page->h1 ?: setting('services.hero.title', $page->title)"
         :subtitle="setting('services.hero.subtitle')" />
     <!-- Services Grid -->
     <section class="section section--dark">
         <div class="container">
-            <div class="services-page__grid" id="servicesGrid">
+            <div class="services-page__grid photo-grid" id="servicesGrid">
                 @foreach ($services as $index => $service)
                     <a href="{{ route('services.show', $service->slug) }}"
-                        class="service-card-large">
-                        <img src="{{ $service->preview->url }}" alt="{{ $service->title }}" loading="lazy">
+                        class="service-card-large photo-frame">
+                        <img src="{{ $service->preview->url }}" alt="{{ $service->preview_alt ?: $service->title }}" loading="lazy">
                         <div class="service-card-large__overlay"></div>
                         <div class="service-card-large__body">
                             <h2 class="service-card-large__title">{{ $service->title }}</h2>
-                            <p class="service-card-large__desc">{{ $service->except }}</p>
-                            <span class="service-card-large__arrow">Подробнее
+                            <p class="service-card-large__desc">{{ $service->excerpt }}</p>
+                            <span class="service-card-large__arrow">{{ ui_text('Подробнее') }}
                                 <x-icon name="arrow" width="16" height="16" />
                             </span>
                         </div>
@@ -43,7 +51,7 @@
 
                 <!-- Steps -->
                 @php
-                    $properties = json_decode($page->properties, true) ?? [];
+                    $properties = $page->getProperties();
                 @endphp
 
                 @foreach ($properties as $index => $item)

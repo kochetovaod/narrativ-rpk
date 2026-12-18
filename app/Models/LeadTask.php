@@ -9,10 +9,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeadTask extends Model
 {
+    use \Orchid\Screen\AsSource;
+
     protected $table = 'lead_tasks';
 
     protected $fillable = [
         'lead_id',
+        'created_by',
         'title',
         'description',
         'status',

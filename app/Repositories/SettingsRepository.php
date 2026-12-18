@@ -5,19 +5,12 @@ namespace App\Repositories;
 use App\Contracts\SettingsRepositoryInterface;
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Cache;
 
 class SettingsRepository implements SettingsRepositoryInterface
 {
-    private const CACHE_KEY = 'site_settings';
-
-    private const CACHE_TTL = 86400;
-
     public function all(): Collection
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
-            return Setting::all();
-        });
+        return Setting::getAllCached();
     }
 
     public function findByKey(string $key): ?array
@@ -45,6 +38,6 @@ class SettingsRepository implements SettingsRepositoryInterface
 
     public function clearCache(): void
     {
-        Cache::forget(self::CACHE_KEY);
+        Setting::clearCache();
     }
 }

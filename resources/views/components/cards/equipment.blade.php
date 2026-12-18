@@ -1,8 +1,8 @@
 @props(['item', 'i'])
 <div class="equipment-card">
-    <div class="equipment-card__image">
-        <img src="{{ $item->detail->url }}"
-            alt="{{ $item->title }}"
+    <div class="equipment-card__image photo-frame">
+        <img src="{{ $item->detail->url ?: $item->preview->url }}"
+            alt="{{ ($item->detail->url ? $item->detail_alt : $item->preview_alt) ?: $item->title }}"
             loading="lazy">
         <span class="equipment-card__badge">{{ $item->category->badge() }}</span>
     </div>
@@ -12,10 +12,10 @@
             {{ $item->category->label() }}
         </div>
         <h3 class="equipment-card__title">{{ $item->title }}</h3>
-        <div class="equipment-card__maker">
-            Производитель: {{ $item->manufacturer }} · Год ввода: {{ $item->year }}
-        </div>
-        <p class="equipment-card__desc">{{ $item->content }}</p>
+        @if ($item->manufacturer)
+            <div class="equipment-card__maker">{{ ui_text('Производитель —') }} {{ $item->manufacturer }}</div>
+        @endif
+        <p class="equipment-card__desc">{{ strip_tags($item->content ?? $item->excerpt ?? '') }}</p>
         <div class="equipment-card__specs">
             @foreach ($item->properties ?? [] as $property)
                 <div class="spec-item">
