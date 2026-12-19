@@ -1,0 +1,56 @@
+name: Notify production release
+on:
+  workflow_run:
+    workflows: ['Narrativ CI']
+    types: [completed]
+    branches: [main]
+
+# Отдельная машина без checkout, кэшей и артефактов исходного проекта.
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      github.repository == 'kochetovaod/narrativ-rpk' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Проверить идентификаторы и наличие ключа приложения
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HAS_CLIENT: ${{ vars.CD_SIGNAL_CLIENT_ID != '' }}
+          HAS_KEY: ${{ secrets.CD_SIGNAL_APP_KEY != '' }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$RUN_ID" =~ ^[1-9][0-9]{0,15}$ ]]
+          [[ "$HAS_CLIENT" == true ]] || { echo '::error::Не настроен CD_SIGNAL_CLIENT_ID'; exit 1; }
+          [[ "$HAS_KEY" == true ]] || { echo '::error::Не настроен CD_SIGNAL_APP_KEY'; exit 1; }
+
+      - name: Получить временный токен только для Issues
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          client-id: ${{ vars.CD_SIGNAL_CLIENT_ID }}
+          private-key: ${{ secrets.CD_SIGNAL_APP_KEY }}
+          owner: kochetovaod
+          repositories: narrativ-rpk-deploy
+          permission-issues: write
+
+      - name: Сообщить о результате проверки
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          id=$(gh api --method POST repos/kochetovaod/narrativ-rpk-deploy/issues/13/comments \
+            -f body="narrativ-ci $SHA $RUN_ID" --jq '.id')
+          [[ "$id" =~ ^[1-9][0-9]*$ ]]
+          echo "SIGNAL_SENT $SHA CI $RUN_ID comment $id" | tee -a "$GITHUB_STEP_SUMMARY"
