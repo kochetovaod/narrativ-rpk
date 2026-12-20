@@ -65,6 +65,45 @@ class ContentIntegrityTest extends TestCase
         $this->assertStringStartsWith('Запланирована на', \App\Models\Product::withoutGlobalScopes()->where('published_at', '>', now())->firstOrFail()->status);
     }
 
+    public function test_preview_matches_the_public_page_and_hides_other_drafts(): void
+    {
+        $this->admin();
+        \App\Models\Page::forceCreate(['title' => 'Услуги', 'slug' => 'services']);
+        $published = \App\Models\Service::forceCreate(['title' => 'Опубликованная услуга', 'slug' => 'pub']);
+        $draft = \App\Models\Service::forceCreate(['title' => 'Черновая услуга', 'slug' => 'draft']);
+        $draft->forceFill(['editorial_status' => 'draft'])->save();
+        $key = 'ui_text_'.sha1('Это мы делаем');
+        Dashboard::flushState();
+        $this->post(route('platform.interface', ['section' => 'services.show', 'method' => 'save']), ['ui' => [$key => 'Локальная подпись']])
+            ->assertSessionHasNoErrors();
+
+        $this->get('/services/pub')->assertOk()->assertSee('Локальная подпись')->assertDontSee('Черновая услуга');
+        Dashboard::flushState();
+        $this->get(route('platform.services.preview', $published))->assertOk()->assertSee('Локальная подпись')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        // Автор видит выбранный черновик, но не другие черновики.
+        Dashboard::flushState();
+        $response = $this->get(route('platform.services.preview', $draft))->assertOk()->assertSee('Черновая услуга');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->get('/services/draft')->assertNotFound();
+
+        // Заголовки SEOTools копятся между запросами одного тестового процесса, поэтому сверяется содержимое страницы.
+        $main = fn ($response) => \Illuminate\Support\Str::between($response->assertOk()->getContent(), '<main>', '</main>');
+        $this->assertStringContainsString('Опубликованная услуга', $main($this->get('/services')));
+        $this->assertStringNotContainsString('Черновая услуга', $main($this->get('/services')));
+        $page = \App\Models\Page::where('slug', 'services')->sole();
+        Dashboard::flushState();
+        $preview = $main($this->get(route('platform.pages.preview', $page)));
+        $this->assertStringContainsString('Опубликованная услуга', $preview);
+        $this->assertStringNotContainsString('Черновая услуга', $preview);
+
+        // Без права редактирования раздела предпросмотр закрыт.
+        $this->actingAs(User::factory()->create(['permissions' => ['platform.index' => true]]));
+        Dashboard::flushState();
+        $this->get(route('platform.services.preview', $draft))->assertForbidden();
+    }
+
     public function test_article_edit_keeps_views_counted_after_the_form_was_opened(): void
     {
         $topic = BlogCategory::forceCreate(['title' => 'Свет', 'slug' => 'light']);
