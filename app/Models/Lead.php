@@ -37,6 +37,18 @@ class Lead extends Model
 
     private ?string $pendingComment = null;
 
+    /**
+     * Отпечаток сохранённой строки. Форма передаёт его обратно, чтобы
+     * сохранение не перезаписало изменения, сделанные после её открытия.
+     */
+    public function editVersion(): string
+    {
+        $row = array_map(fn ($value) => $value === null ? null : (string) $value, $this->getRawOriginal());
+        ksort($row);
+
+        return sha1((string) json_encode($row));
+    }
+
     public function saveWithComment(?string $comment): void
     {
         $new = ! $this->exists;

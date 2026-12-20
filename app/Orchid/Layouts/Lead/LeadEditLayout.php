@@ -19,11 +19,16 @@ class LeadEditLayout extends Rows
     public function fields(): array
     {
         $statuses = LeadStatus::options();
-        if ($this->query->get('lead')?->status !== LeadStatus::CONVERTED) {
+        if ($this->query->get('lead')?->status === LeadStatus::CONVERTED) {
+            // Конвертация фиксируется отдельным действием и не отменяется из формы.
+            $statuses = [LeadStatus::CONVERTED->value => $statuses[LeadStatus::CONVERTED->value]];
+        } else {
             unset($statuses[LeadStatus::CONVERTED->value]);
         }
 
         return [
+            Input::make('lead_version')->type('hidden'),
+
             Group::make([
                 Input::make('lead.lead_number')
                     ->title('Номер заявки')

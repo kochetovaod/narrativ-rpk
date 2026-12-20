@@ -15,6 +15,7 @@ use App\Orchid\Layouts\Lead\LeadTaskModal;
 use App\Orchid\Layouts\Lead\LeadTasksLayout;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Orchid\Screen\Actions\Button;
 use Orchid\Screen\Actions\ModalToggle;
 use Orchid\Screen\Screen;
@@ -31,6 +32,7 @@ class LeadEditScreen extends Screen
 
         return [
             'lead' => $lead,
+            'lead_version' => $lead->exists ? $lead->editVersion() : null,
             'status_history' => $lead->statusHistory()->with('creator')->latest('id')->get(),
             'tasks' => $lead->tasks()->with('assignedTo')->orderBy('due_date')->get(),
         ];
@@ -143,7 +145,9 @@ class LeadEditScreen extends Screen
             'lead.request_type' => ['required', Rule::enum(RequestType::class)],
             'lead.status' => [
                 'required', Rule::enum(LeadStatus::class),
-                Rule::when($lead->status !== LeadStatus::CONVERTED, Rule::notIn([LeadStatus::CONVERTED->value])),
+                $lead->status === LeadStatus::CONVERTED
+                    ? Rule::in([LeadStatus::CONVERTED->value])
+                    : Rule::notIn([LeadStatus::CONVERTED->value]),
             ],
             'lead.priority' => ['required', Rule::enum(LeadPriority::class)],
             'lead.preferred_contact' => ['sometimes', 'required', Rule::enum(PreferredContact::class)],
@@ -172,12 +176,30 @@ class LeadEditScreen extends Screen
             'lead.manager_notes' => 'nullable|string|max:10000',
             'comment' => 'nullable|string|max:5000',
             'lead.loss_reason' => 'nullable|string|max:500',
-        ], ['lead.status.not_in' => 'Для конвертации используйте кнопку «Конвертировать в клиента».']);
+            'lead_version' => 'nullable|string|max:64',
+        ], [
+            'lead.status.not_in' => 'Для конвертации используйте кнопку «Конвертировать в клиента».',
+            'lead.status.in' => 'Заявка уже конвертирована в клиента. Статус конвертации не меняется из формы.',
+        ]);
 
         $isNew = ! $lead->exists;
+        $version = $data['lead_version'] ?? null;
 
         $data['lead']['phone'] ??= '';
-        $lead->getConnection()->transaction(function () use ($lead, $data) {
+        $lead->getConnection()->transaction(function () use ($lead, $data, $version) {
+            if ($lead->exists) {
+                // Сверка с текущей строкой под блокировкой: старая вкладка не перезапишет новые данные.
+                $current = Lead::lockForUpdate()->findOrFail($lead->getKey());
+                if ($version !== null && ! hash_equals($current->editVersion(), $version)) {
+                    throw ValidationException::withMessages([
+                        'lead_version' => 'Заявку изменили после открытия формы. Обновите страницу, сверьте данные и повторите правку.',
+                    ]);
+                }
+                if ($current->status === LeadStatus::CONVERTED && $data['lead']['status'] !== LeadStatus::CONVERTED->value) {
+                    throw ValidationException::withMessages(['lead.status' => 'Заявка уже конвертирована в клиента.']);
+                }
+                $lead->setRawAttributes($current->getAttributes(), true);
+            }
             $lead->fill($data['lead']);
             if ($lead->isDirty('assigned_to')) {
                 $lead->assigned_at = $lead->assigned_to ? now() : null;

@@ -2,7 +2,6 @@
 
 namespace App\Orchid\Layouts\Lead;
 
-use App\Enums\TaskStatus;
 use App\Models\LeadTask;
 use Orchid\Screen\Actions\Button;
 use Orchid\Screen\Layouts\Table;
@@ -69,7 +68,7 @@ class LeadTasksLayout extends Table
 
             TD::make('actions', 'Действия')
                 ->render(function (LeadTask $task) {
-                    if ($task->status !== TaskStatus::COMPLETED) {
+                    if ($task->status->isActive()) {
                         return Button::make('Выполнить')
                             ->icon('bs.check')
                             ->method('completeTask')
