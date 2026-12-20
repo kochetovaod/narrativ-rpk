@@ -32,14 +32,17 @@ if (catalog) {
         if (event.target.id !== 'filter-form') return;
         event.preventDefault();
         const url = new URL(event.target.action);
-        const params = new URLSearchParams(new FormData(event.target));
-        for (const key of ['min_price', 'max_price']) if (!params.get(key)) params.delete(key);
+        // Пустые значения («Любой вариант», незаполненная цена) не попадают в адрес.
+        const params = new URLSearchParams([...new FormData(event.target)].filter(([key, value]) => value !== ''
+            || !(key.startsWith('filters[') || key === 'min_price' || key === 'max_price')));
         if (params.get('sort') === 'sort') params.delete('sort');
         url.search = params.toString();
         update(url, true);
     });
     catalog.addEventListener('change', event => {
-        if (event.target.matches('input[type=checkbox], select[name=sort]')) event.target.form.requestSubmit();
+        if (event.target.matches('input[type=checkbox], input[type=radio], select.filter-select, select[name=sort]')) {
+            event.target.form.requestSubmit();
+        }
     });
     catalog.addEventListener('click', event => {
         const link = event.target.closest('a[data-catalog-link]');

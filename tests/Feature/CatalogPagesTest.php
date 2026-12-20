@@ -93,6 +93,43 @@ class CatalogPagesTest extends TestCase
         $this->assertSame(2, $product->filterValues()->count());
     }
 
+    public function test_filter_type_from_admin_controls_the_catalog_input(): void
+    {
+        $first = $this->product(['title' => 'Первый']);
+        $second = $this->product(['title' => 'Второй']);
+        $category = ProductCategory::where('slug', 'stands')->sole();
+        $groups = [];
+        foreach (['checkbox' => 'Материал', 'radio' => 'Размер', 'select' => 'Цвет'] as $type => $title) {
+            $group = \App\Models\ProductCategoryFilter::forceCreate(['category_id' => $category->id, 'title' => $title, 'code' => $type, 'type' => $type, 'active' => true]);
+            $a = \App\Models\ProductCategoryFilterValue::forceCreate(['filter_id' => $group->id, 'value' => "$title А", 'active' => true, 'sort' => 1]);
+            $b = \App\Models\ProductCategoryFilterValue::forceCreate(['filter_id' => $group->id, 'value' => "$title Б", 'active' => true, 'sort' => 2]);
+            $first->filterValues()->attach($a);
+            $second->filterValues()->attach($b);
+            $groups[$type] = [$a->id, $b->id];
+        }
+
+        $html = \Illuminate\Support\Str::betweenFirst($this->get('/catalog/stands')->assertOk()->getContent(), '<form id="filter-form"', '</form>');
+        $this->assertSame(2, substr_count($html, 'type="checkbox"'));
+        $this->assertSame(3, substr_count($html, 'type="radio"'));
+        $this->assertStringContainsString('role="radiogroup"', $html);
+        $this->assertSame(1, substr_count($html, '<select class="filter-select" name="filters[select][]"'));
+
+        $total = fn (string $query) => $this->get('/catalog/stands?'.$query)->assertOk()->viewData('products')->total();
+        [$a, $b] = $groups['radio'];
+        $this->assertSame(1, $total("filters[radio][]=$a"));
+        $this->assertSame(0, $total("filters[radio][]=$a&filters[radio][]=$b"));
+        $this->get("/catalog/stands?filters[radio][]=$a&filters[radio][]=$b")->assertViewHas('invalid', true);
+        $this->assertSame(2, $total('filters[radio][]=&filters[select][]='));
+        $this->get('/catalog/stands?filters[radio][]=')->assertViewHas('invalid', false);
+        [$a, $b] = $groups['select'];
+        $this->assertSame(1, $total("filters[select][]=$b"));
+        $this->get("/catalog/stands?filters[select][]=$b")->assertSee('value="'.$b.'" selected', false);
+        $this->assertSame(0, $total("filters[select][]=$a&filters[select][]=$b"));
+        // Флажки по-прежнему допускают несколько значений.
+        [$a, $b] = $groups['checkbox'];
+        $this->assertSame(2, $total("filters[checkbox][]=$a&filters[checkbox][]=$b"));
+    }
+
     public function test_catalog_index_query_count_does_not_grow_with_categories(): void
     {
         $count = function (): int {
