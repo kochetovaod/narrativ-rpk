@@ -35,13 +35,13 @@
 
                     <div class="faq-nav__list" id="faqNavList">
                         @foreach ($categories as $category)
-                            <div class="faq-nav__item active" onclick="scrollToSection('{{ $category->slug }}', this)">
-                                <div class="faq-nav__item-icon">
+                            <a class="faq-nav__item" href="#{{ $category->slug }}" data-faq-nav>
+                                <span class="faq-nav__item-icon">
                                     <x-icon :name="$category->excerpt" width="16" height="16" />
-                                </div>
+                                </span>
                                 {{ $category->title }}
                                 <span class="faq-nav__count">{{ $category->questions->count() }}</span>
-                            </div>
+                            </a>
                         @endforeach
                     </div>
                 </nav>
@@ -67,16 +67,16 @@
                             </div>
                             <div class="faq-accordion">
                                 @foreach ($category->questions as $question)
-                                    <div class="faq-item" onclick="toggleFaq(this)">
-                                        <div class="faq-q">
+                                    <div class="faq-item">
+                                        <button type="button" class="faq-q" id="faq-q-{{ $question->id }}"
+                                            aria-expanded="false" aria-controls="faq-a-{{ $question->id }}">
                                             <span class="faq-q__text">{{ $question->title }}</span>
-                                            <span class="faq-q__icon">
+                                            <span class="faq-q__icon" aria-hidden="true">
                                                 <x-icon name="arrow" width="14" height="14" />
                                             </span>
-                                        </div>
-                                        <div class="faq-a">
-                                            <div class="faq-a__inner">{!! $question->excerpt !!}
-                                            </div>
+                                        </button>
+                                        <div class="faq-a" id="faq-a-{{ $question->id }}" role="region" aria-labelledby="faq-q-{{ $question->id }}">
+                                            <div class="faq-a__inner">{{ \App\Services\RichText::render($question->excerpt) }}</div>
                                         </div>
                                     </div>
                                 @endforeach
@@ -103,21 +103,30 @@
         </div>
     </section>
     <script>
-        function toggleFaq(el) {
-            const isOpen = el.classList.contains('open');
-            document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
-            if (!isOpen) el.classList.add('open');
+        function toggleFaq(button) {
+            const item = button.closest('.faq-item');
+            const isOpen = item.classList.contains('open');
+            document.querySelectorAll('.faq-item.open').forEach(i => {
+                i.classList.remove('open');
+                i.querySelector('.faq-q').setAttribute('aria-expanded', 'false');
+            });
+            if (!isOpen) {
+                item.classList.add('open');
+                button.setAttribute('aria-expanded', 'true');
+            }
         }
 
-        function scrollToSection(id, navEl) {
-            document.querySelectorAll('.faq-nav__item').forEach(i => i.classList.remove('active'));
-            navEl.classList.add('active');
-            const el = document.getElementById(id);
-            if (el) el.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }
+        // Кнопка вопроса работает с мыши, Enter и пробела.
+        document.addEventListener('click', event => {
+            const button = event.target.closest('.faq-q');
+            if (button) toggleFaq(button);
+            const link = event.target.closest('[data-faq-nav]');
+            if (link) {
+                document.querySelectorAll('.faq-nav__item').forEach(i => i.classList.remove('active'));
+                link.classList.add('active');
+            }
+        });
+
 
         function searchFaq(query) {
             const q = query.toLowerCase().trim();

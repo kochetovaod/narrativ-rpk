@@ -172,7 +172,23 @@
     display: none;
 }
 
+a.faq-nav__item {
+    text-decoration: none;
+}
+
+.faq-nav__item:focus-visible,
+.faq-q:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
 .faq-q {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -229,11 +245,14 @@
 .faq-a {
     max-height: 0;
     overflow: hidden;
-    transition: max-height .4s ease, padding .35s ease;
+    visibility: hidden;
+    transition: max-height .4s ease, padding .35s ease, visibility 0s .4s;
     padding: 0 24px;
 }
 
 .faq-item.open .faq-a {
+    visibility: visible;
+    transition: max-height .4s ease, padding .35s ease, visibility 0s;
     max-height: 600px;
     padding: 4px 24px 24px;
 }

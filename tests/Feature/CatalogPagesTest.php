@@ -130,6 +130,25 @@ class CatalogPagesTest extends TestCase
         $this->assertSame(2, $total("filters[checkbox][]=$a&filters[checkbox][]=$b"));
     }
 
+    public function test_faq_uses_buttons_and_renders_answers_safely(): void
+    {
+        \App\Models\Page::forceCreate(['title' => 'FAQ', 'slug' => 'faq']);
+        $category = \App\Models\FaqCategory::forceCreate(['title' => 'Заказ', 'slug' => 'order', 'excerpt' => 'arrow']);
+        $plain = $category->questions()->forceCreate(['title' => 'Сроки', 'excerpt' => "Первая строка\nВторая <строка> & знак"]);
+        $category->questions()->forceCreate(['title' => 'Оплата', 'excerpt' => '<p onclick="x()">Оплата <strong>по счёту</strong> <a href="javascript:alert(1)">тут</a> <a href="https://example.test">там</a></p><script>alert(1)</script>']);
+
+        $html = \Illuminate\Support\Str::betweenFirst($this->get('/faq')->assertOk()->getContent(), 'id="faqNavList"', '</section>');
+        $this->assertSame(2, substr_count($html, '<button type="button" class="faq-q"'));
+        $this->assertStringContainsString('aria-expanded="false" aria-controls="faq-a-'.$plain->id.'"', $html);
+        $this->assertStringContainsString('role="region" aria-labelledby="faq-q-'.$plain->id.'"', $html);
+        $this->assertStringContainsString('<a class="faq-nav__item" href="#order" data-faq-nav>', $html);
+        $this->assertStringNotContainsString('onclick', $html);
+        $this->assertStringContainsString('Первая строка<br>'."\n".'Вторая &lt;строка&gt; &amp; знак', $html);
+        $this->assertStringContainsString('<p>Оплата <strong>по счёту</strong> тут <a href="https://example.test" rel="noopener noreferrer">там</a></p>', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+        $this->assertStringNotContainsString('alert(1)', $html);
+    }
+
     public function test_catalog_index_query_count_does_not_grow_with_categories(): void
     {
         $count = function (): int {
