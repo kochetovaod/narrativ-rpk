@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Orchid\ContentSection;
 use App\Traits\EditorialContent;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
