@@ -104,6 +104,15 @@ class ContentIntegrityTest extends TestCase
         $this->get(route('platform.services.preview', $draft))->assertForbidden();
     }
 
+    public function test_editor_is_warned_when_a_system_page_is_hidden(): void
+    {
+        $this->admin();
+        $page = \App\Models\Page::forceCreate(['title' => 'FAQ', 'slug' => 'faq']);
+        $this->submit('pages.edit', $page->id, ['page' => ['title' => 'FAQ', 'slug' => 'faq', 'editorial_status' => 'draft']])
+            ->assertSessionHasNoErrors();
+        $this->assertStringContainsString('ответы FAQ не показываются в поиске', (string) session('flash_notification.message'));
+    }
+
     public function test_article_edit_keeps_views_counted_after_the_form_was_opened(): void
     {
         $topic = BlogCategory::forceCreate(['title' => 'Свет', 'slug' => 'light']);

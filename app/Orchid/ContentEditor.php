@@ -248,6 +248,10 @@ final readonly class ContentEditor
             }
         });
         $section->refreshMenu();
+        if ($record instanceof \App\Models\Page && in_array($record->slug, ContentSection::PAGE_SLUGS, true) && ! $record->isVisible()) {
+            \Orchid\Support\Facades\Alert::warning('Системная страница скрыта с сайта. Ссылки на неё убраны из меню'
+                .($record->slug === 'faq' ? ', ответы FAQ не показываются в поиске' : '').'. Адрес отвечает 404 до публикации.');
+        }
     }
 
     private function checkRelations(Model $record, array $data): void

@@ -154,7 +154,7 @@ final readonly class ContentSection
 
     public function refreshMenu(): void
     {
-        if (in_array($this->name, ['services', 'product-categories'], true)) {
+        if (in_array($this->name, ['services', 'product-categories', 'pages'], true)) {
             \App\Helpers\NavigationHelper::clearCache();
         }
     }
