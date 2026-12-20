@@ -97,6 +97,39 @@ class CrmIntegrityTest extends TestCase
         $this->get(route('platform.leads.edit', $lead))->assertOk()->assertSee('text-danger', false);
     }
 
+    public function test_export_streams_all_filtered_leads_in_stable_order(): void
+    {
+        $now = now()->startOfSecond();
+        $rows = [];
+        foreach (range(1, 1100) as $i) {
+            $rows[] = ['lead_number' => sprintf('LEAD-T-%04d', $i), 'name' => $i === 7 ? '=СУММ(A1)' : "Клиент $i", 'phone' => '+7900'.$i,
+                'request_type' => 'callback', 'status' => $i % 2 ? 'new' : 'closed', 'priority' => 'low',
+                'created_at' => $now->copy()->subMinutes(intdiv($i, 2)), 'updated_at' => $now];
+        }
+        foreach (array_chunk($rows, 200) as $chunk) {
+            \Illuminate\Support\Facades\DB::table('leads')->insert($chunk);
+        }
+
+        $selects = 0;
+        \Illuminate\Support\Facades\DB::listen(function ($query) use (&$selects) {
+            if (str_starts_with(strtolower($query->sql), 'select') && str_contains($query->sql, '"leads"')) {
+                $selects++;
+            }
+        });
+        $response = $this->get(route('platform.leads.export', ['filter' => ['status' => 'new']]))->assertOk();
+        $this->assertStringContainsString('attachment; filename=leads_export_', $response->headers->get('Content-Disposition'));
+        $csv = $response->streamedContent();
+        $this->assertGreaterThanOrEqual(2, $selects, 'выгрузка читается порциями');
+
+        $lines = array_values(array_filter(explode("\n", trim(substr($csv, 3)))));
+        $this->assertCount(551, $lines);
+        $numbers = array_map(fn ($line) => str_getcsv($line, ';', '"', '')[1], array_slice($lines, 1));
+        $expected = collect($rows)->filter(fn ($row) => $row['status'] === 'new')
+            ->sortBy([['created_at', 'desc'], ['lead_number', 'desc']])->pluck('lead_number')->values()->all();
+        $this->assertSame($expected, $numbers);
+        $this->assertStringContainsString(";'=СУММ(A1);", $csv);
+    }
+
     public function test_concurrent_edit_is_reported_and_keeps_newer_data(): void
     {
         $lead = Lead::create(['name' => 'Тест', 'phone' => '+79000000001', 'request_type' => 'callback']);

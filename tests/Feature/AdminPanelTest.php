@@ -132,8 +132,8 @@ class AdminPanelTest extends TestCase
         $this->submit('leads.edit', ['task' => $task->id], $lead->id, 'completeTask')->assertRedirect();
         $this->assertSame('completed', $task->refresh()->status->value);
         $this->get(route('platform.leads.list'))->assertOk()->assertSee($lead->lead_number);
-        $this->get(route('platform.leads.export'))->assertOk()->assertSee($lead->lead_number);
-        $this->get(route('platform.leads.export', ['filter' => ['status' => 'new']]))->assertOk()->assertDontSee($lead->lead_number);
+        $this->assertStringContainsString($lead->lead_number, $this->get(route('platform.leads.export'))->assertOk()->streamedContent());
+        $this->assertStringNotContainsString($lead->lead_number, $this->get(route('platform.leads.export', ['filter' => ['status' => 'new']]))->assertOk()->streamedContent());
         $this->submit('leads.edit', [], $lead->id, 'convertToClient')->assertRedirect();
         $this->assertSame('Тест Компания', $lead->refresh()->convertedToClient->title);
         $this->assertFalse((bool) $lead->convertedToClient->active);
