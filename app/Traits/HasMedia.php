@@ -75,6 +75,44 @@ trait HasMedia
     }
 
     /**
+     * Первое доступное изображение из перечисленных слотов (preview, detail).
+     * Связи возвращают пустую модель по умолчанию, поэтому проверяется сам файл.
+     *
+     * @return array{url: string, alt: string}|null
+     */
+    public function mainImage(string ...$slots): ?array
+    {
+        foreach ($slots ?: ['preview'] as $slot) {
+            $file = $this->getRelationValue($slot);
+            $url = $file?->exists ? $file->url() : null;
+            if ($url) {
+                return ['url' => $url, 'alt' => (string) ($this->getAttribute($slot.'_alt') ?: $this->getAttribute('title'))];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Изображения карточки: основное (подробное фото, затем превью), затем галерея
+     * без повторов и без отсутствующих файлов.
+     *
+     * @return list<array{url: string, alt: string}>
+     */
+    public function galleryImages(int $limit = 5): array
+    {
+        $images = array_filter([$this->mainImage('detail', 'preview')]);
+        foreach ($this->attachments as $file) {
+            $url = $file->url();
+            if ($url && ! in_array($url, array_column($images, 'url'), true)) {
+                $images[] = ['url' => $url, 'alt' => (string) ($file->alt ?: $this->getAttribute('title'))];
+            }
+        }
+
+        return array_slice(array_values($images), 0, $limit);
+    }
+
+    /**
      * Массив URL галереи
      */
     public function getGalleryUrlsAttribute(): array

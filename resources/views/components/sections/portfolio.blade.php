@@ -52,7 +52,9 @@
                     itemscope itemtype="https://schema.org/ListItem">
                     <meta itemprop="position" content="{{ $index + 1 }}" />
                     <div itemprop="item" itemscope itemtype="https://schema.org/CreativeWork">
-                        <img src="{{ $item->preview->url }}" alt="{{ $item->preview_alt ?: $item->title }}" itemprop="image" loading="lazy">
+                        @if ($imgSrc = $item->preview->url)
+                        <img src="{{ $imgSrc }}" alt="{{ $item->preview_alt ?: $item->title }}" itemprop="image" loading="lazy">
+                        @endif
                         <div class="preview__portfolio-card-label">
                             <div>
                                 <h3 class="preview__portfolio-card-title" itemprop="name">{{ $item->title }} </h3>

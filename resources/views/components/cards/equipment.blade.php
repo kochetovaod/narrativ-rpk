@@ -1,9 +1,11 @@
 @props(['item', 'i'])
 <div class="equipment-card">
     <div class="equipment-card__image photo-frame">
-        <img src="{{ $item->detail->url ?: $item->preview->url }}"
+        @if ($imgSrc = $item->detail->url ?: $item->preview->url)
+        <img src="{{ $imgSrc }}"
             alt="{{ ($item->detail->url ? $item->detail_alt : $item->preview_alt) ?: $item->title }}"
             loading="lazy">
+        @endif
         <span class="equipment-card__badge">{{ $item->category->badge() }}</span>
     </div>
     <div class="equipment-card__body">

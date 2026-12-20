@@ -63,8 +63,10 @@
                     <meta itemprop="position" content="{{ $loop->index + 1 }}">
                     <div itemprop="item" itemscope itemtype="https://schema.org/HowToTool">
                         <div class="equipment__card_photo photo-frame">
-                            <img src="{{ $item->preview->url }}" alt="{{ $item->preview_alt ?: $item->title }}" loading="lazy"
+                            @if ($imgSrc = $item->preview->url)
+                            <img src="{{ $imgSrc }}" alt="{{ $item->preview_alt ?: $item->title }}" loading="lazy"
                                 onerror="this.style.display='none'">
+                            @endif
                         </div>
                     </div>
                     <div class="equipment__card_content">

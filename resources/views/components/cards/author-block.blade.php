@@ -3,10 +3,12 @@
 @if ($employee)
     <div class="author-block">
         <div class="author-block__avatar">
+            @if ($imgSrc = $employee->preview->url)
             <img
                 class="author-avatar_img"
-                src="{{ $employee->preview->url }}"
+                src="{{ $imgSrc }}"
                 alt="{{ ui_text('фото') }} {{ $employee->title }}">
+            @endif
         </div>
         <div>
             <div class="author-block__name">{{ $employee->title }}</div>

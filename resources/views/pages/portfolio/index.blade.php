@@ -68,8 +68,10 @@
                         data-url="{{ route('portfolio.show', $work->slug) }}"
                         data-index="{{ $index }}">
 
-                        <img src="{{ $work->preview->url }}" alt="{{ $work->preview_alt ?: $work->title }}"
+                        @if ($imgSrc = $work->preview->url)
+                        <img src="{{ $imgSrc }}" alt="{{ $work->preview_alt ?: $work->title }}"
                             onerror="this.style.background='#1a1a1a'">
+                        @endif
 
                         <div class="portfolio-item__overlay">
                             <div class="portfolio-item__title">{{ $work->title }}</div>

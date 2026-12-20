@@ -1,10 +1,12 @@
 @props(['article'])
 
 <div class="article-hero">
+    @if ($imgSrc = $article->detail->url)
     <img
         class="article-hero__img"
-        src="{{ $article->detail->url }}"
+        src="{{ $imgSrc }}"
         alt="{{ $article->detail_alt ?: $article->title }}">
+    @endif
     <div class="article-hero__overlay"></div>
     <div class="article-hero__content">
         <div class="container">
