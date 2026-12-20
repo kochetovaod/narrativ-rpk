@@ -49,7 +49,7 @@ final readonly class ContentEditor
                 $snapshot = $history->findOrFail($id)->snapshot;
                 $oldSeo = Arr::pull($snapshot, 'seo');
                 if ($oldSeo) {
-                    $seo = $oldSeo + ($seo?->toArray() ?? []);
+                    $seo = $oldSeo + ($seo?->getAttributes() ?? []);
                 }
                 $old = (clone $record)->forceFill($snapshot);
                 if (array_key_exists('properties', $snapshot)) {

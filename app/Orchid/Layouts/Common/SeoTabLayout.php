@@ -18,10 +18,15 @@ class SeoTabLayout extends Rows
      */
     protected function fields(): array
     {
+        $seo = $this->query->get('seo');
+        $auto = fn (string $field, string $empty) => $seo instanceof \App\Models\SEO && filled($seo->$field)
+            ? 'Автоматически: '.\Illuminate\Support\Str::limit(strip_tags((string) $seo->$field), 80)
+            : $empty;
+
         return [
             Input::make('seo.title')
                 ->title('SEO заголовок')
-                ->placeholder('Оставьте пустым для автозаполнения')
+                ->placeholder($auto('title', 'Оставьте пустым для автозаполнения'))
                 ->maxlength(60)
                 ->help('Заголовок для поисковых систем (рекомендуется до 60 символов)'),
 
@@ -29,7 +34,7 @@ class SeoTabLayout extends Rows
                 ->title('SEO описание')
                 ->rows(3)
                 ->maxlength(160)
-                ->placeholder('Оставьте пустым для автозаполнения')
+                ->placeholder($auto('description', 'Оставьте пустым для автозаполнения'))
                 ->help('Описание для поисковых систем (рекомендуется до 160 символов)'),
 
             Input::make('seo.keywords')
@@ -55,7 +60,7 @@ class SeoTabLayout extends Rows
 
             Input::make('seo.og_title')
                 ->title('Open Graph заголовок')
-                ->placeholder('Оставьте пустым для использования SEO заголовка')
+                ->placeholder($auto('og_title', 'Оставьте пустым для использования SEO заголовка'))
                 ->maxlength(95)
                 ->help('Заголовок для социальных сетей'),
 
@@ -63,7 +68,7 @@ class SeoTabLayout extends Rows
                 ->title('Open Graph описание')
                 ->rows(3)
                 ->maxlength(200)
-                ->placeholder('Оставьте пустым для использования SEO описания')
+                ->placeholder($auto('og_description', 'Оставьте пустым для использования SEO описания'))
                 ->help('Описание для социальных сетей'),
 
             Cropper::make('seo.og_image_id')

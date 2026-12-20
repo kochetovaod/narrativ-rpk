@@ -31,7 +31,7 @@ class ContentRevision extends InternalPage
             ? $record->only(['title', 'topic', 'content'])
             : $record->only(array_intersect([...array_keys($record->getAttributes()), ...$record::EDITOR_FIELDS], self::TEXT_FIELDS));
         if (method_exists($record, 'seo')) {
-            $snapshot['seo'] = $record->seo?->only(['title', 'description', 'keywords', 'og_title', 'og_description']);
+            $snapshot['seo'] = $record->seo?->storedValues(['title', 'description', 'keywords', 'og_title', 'og_description']);
         }
         self::create([
             'title' => $record->title,

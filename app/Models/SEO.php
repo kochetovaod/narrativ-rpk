@@ -77,6 +77,29 @@ class SEO extends Model
         return array_map('trim', explode(',', $this->keywords));
     }
 
+    /** Поля, которые при пустом значении вычисляются из записи. */
+    public const AUTO_FIELDS = ['title', 'description', 'og_title', 'og_description'];
+
+    /**
+     * Формы Orchid читают значения через ArrayAccess. Для автополей форма получает
+     * сохранённое значение (NULL остаётся пустым полем), вычисленное показывается подсказкой.
+     * Публичный вывод использует свойства с подстановкой.
+     */
+    public function offsetGet($offset): mixed
+    {
+        return in_array($offset, self::AUTO_FIELDS, true)
+            ? ($this->attributes[$offset] ?? null)
+            : parent::offsetGet($offset);
+    }
+
+    /**
+     * Сохранённые значения без подстановки для снимков версий.
+     */
+    public function storedValues(array $fields): array
+    {
+        return array_intersect_key(array_replace(array_fill_keys($fields, null), $this->attributes), array_flip($fields));
+    }
+
     /**
      * Получить title с fallback
      */

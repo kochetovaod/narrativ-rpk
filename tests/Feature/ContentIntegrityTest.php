@@ -104,6 +104,50 @@ class ContentIntegrityTest extends TestCase
         $this->get(route('platform.services.preview', $draft))->assertForbidden();
     }
 
+    public function test_empty_seo_fields_stay_automatic_across_edits_and_revisions(): void
+    {
+        $this->admin();
+        $service = \App\Models\Service::forceCreate(['title' => 'Монтаж', 'slug' => 'montazh', 'excerpt' => 'Анонс']);
+        $seo = $service->seo()->firstOrFail();
+        $this->assertNull($seo->getRawOriginal('title'));
+        $this->assertSame('Монтаж', $seo->title);
+
+        $form = fn (string $title, array $seo = []) => ['service' => ['title' => $title, 'slug' => 'montazh'], 'seo' => $seo + [
+            'title' => null, 'description' => null, 'og_title' => null, 'og_description' => null, 'robots' => 'index, follow',
+        ]];
+        $edit = route('platform.services.edit', $service);
+        foreach (['Монтаж вывесок', 'Монтаж и сервис'] as $title) {
+            Dashboard::flushState();
+            $html = $this->get($edit)->assertOk()->getContent();
+            $this->assertDoesNotMatchRegularExpression('~name="seo\[title\]"[^>]*value="[^"]+~u', $html);
+            $this->assertStringContainsString('Автоматически: ', $html);
+            $this->submit('services.edit', $service->id, $form($title))->assertSessionHasNoErrors();
+            $seo->refresh();
+            $this->assertNull($seo->getRawOriginal('title'));
+            $this->assertNull($seo->getRawOriginal('og_title'));
+            $this->assertSame($title, $seo->title);
+        }
+        $this->get('/services/montazh')->assertSee('<title>Монтаж и сервис</title>', false);
+
+        // Явное значение сохраняется, очистка возвращает автозаполнение.
+        $this->submit('services.edit', $service->id, $form('Монтаж и сервис', ['title' => 'Свой заголовок']))->assertSessionHasNoErrors();
+        $this->assertSame('Свой заголовок', $seo->refresh()->getRawOriginal('title'));
+        Dashboard::flushState();
+        $this->get($edit)->assertSee('value="Свой заголовок"', false);
+        $this->submit('services.edit', $service->id, $form('Монтаж и сервис'))->assertSessionHasNoErrors();
+        $this->assertNull($seo->refresh()->getRawOriginal('title'));
+
+        // Версия хранит разницу между NULL и явным текстом.
+        $revisions = \App\Models\ContentRevision::history('services', $service)->get();
+        $this->assertContains('Свой заголовок', $revisions->map(fn ($r) => $r->snapshot['seo']['title'])->all());
+        $this->assertContains(null, $revisions->map(fn ($r) => $r->snapshot['seo']['title'])->all());
+
+        // Отдельный экран SEO тоже показывает пустое поле.
+        Dashboard::flushState();
+        $html = $this->get(route('platform.seo.edit', $seo))->assertOk()->getContent();
+        $this->assertDoesNotMatchRegularExpression('~name="seo\[title\]"[^>]*value="[^"]+~u', $html);
+    }
+
     public function test_editor_is_warned_when_a_system_page_is_hidden(): void
     {
         $this->admin();
