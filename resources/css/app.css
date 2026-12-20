@@ -94,7 +94,6 @@ ul {
 @import "./pages/search.css";
 @import "./pages/service.css";
 @import "./pages/uslugi.css";
-@import "./pages/privacy.css";
 @import "./pages/faq.css";
 @import "./pages/blog-article.css";
 @import "./pages/blog.css";
@@ -102,7 +101,6 @@ ul {
 @import "./pages/portfolio.css";
 @import "./pages/portfolio-project.css";
 @import "./pages/contacts.css";
-@import "./pages/catalog.css";
 @import "./pages/catalog-category.css";
 @import "./pages/equipment.css";
 @import "./components/cards/cards.css";

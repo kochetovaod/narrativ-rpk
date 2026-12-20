@@ -25,6 +25,9 @@ class FrontendTest extends TestCase
     public function test_home_sections_links_and_navigation(): void
     {
         Setting::set('contact_email', 'office@example.test');
+        foreach (\App\Orchid\ContentSection::PAGE_SLUGS as $slug) {
+            Page::forceCreate(['title' => $slug, 'slug' => $slug]);
+        }
         $category = ProductCategory::forceCreate(['title' => 'Буквы', 'slug' => 'letters']);
         $service = Service::forceCreate(['title' => 'Оклейка', 'slug' => 'wrapping']);
         $html = $this->get('/')->assertOk()

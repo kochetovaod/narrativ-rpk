@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use App\Models\Page;
 use App\Models\ProductCategory;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,28 @@ class NavigationHelper
         return self::menu('navigation.categories', ProductCategory::orderBy('title'));
     }
 
+    /** Маршруты, которые отдают системную страницу из раздела «Страницы». */
+    public const PAGE_ROUTES = [
+        'about' => 'about', 'contacts' => 'contacts', 'equipment' => 'equipment', 'faq' => 'faq',
+        'blog.index' => 'blog', 'portfolio.index' => 'portfolio', 'services.index' => 'services',
+    ];
+
+    /**
+     * Ведёт ли маршрут на доступную посетителю страницу. Маршруты без системной страницы доступны всегда.
+     */
+    public static function routeAvailable(string $route): bool
+    {
+        $slug = self::PAGE_ROUTES[$route] ?? null;
+
+        return $slug === null || self::pageVisible($slug);
+    }
+
+    public static function pageVisible(string $slug): bool
+    {
+        return self::menu('navigation.pages', Page::whereIn('slug', array_values(self::PAGE_ROUTES)))
+            ->contains('slug', $slug);
+    }
+
     private static function menu(string $key, Builder $query)
     {
         // Храним расписание вместе с пунктами, чтобы не ждать истечения кэша после публикации.
@@ -44,5 +67,6 @@ class NavigationHelper
     {
         Cache::forget('navigation.services');
         Cache::forget('navigation.categories');
+        Cache::forget('navigation.pages');
     }
 }

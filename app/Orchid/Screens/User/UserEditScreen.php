@@ -168,9 +168,13 @@ class UserEditScreen extends Screen
         if (isset($data['permissions'])) {
             $user->permissions = \App\Orchid\PermissionInput::decode($data['permissions']);
         }
-        $user->getConnection()->transaction(function () use ($user, $values) {
+        // Роли и права меняются, только если их блок был отправлен: частичная форма сохраняет прежние значения.
+        $syncRoles = array_key_exists('roles', $values) || $request->boolean('user.roles_present');
+        $user->getConnection()->transaction(function () use ($user, $values, $syncRoles) {
             $user->fill(\Illuminate\Support\Arr::only($values, ['name', 'email']))->save();
-            $user->roles()->sync($values['roles'] ?? []);
+            if ($syncRoles) {
+                $user->roles()->sync($values['roles'] ?? []);
+            }
         });
 
         Toast::info(__('User was saved.'));

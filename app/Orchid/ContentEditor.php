@@ -49,7 +49,7 @@ final readonly class ContentEditor
                 $snapshot = $history->findOrFail($id)->snapshot;
                 $oldSeo = Arr::pull($snapshot, 'seo');
                 if ($oldSeo) {
-                    $seo = $oldSeo + ($seo?->toArray() ?? []);
+                    $seo = $oldSeo + ($seo?->getAttributes() ?? []);
                 }
                 $old = (clone $record)->forceFill($snapshot);
                 if (array_key_exists('properties', $snapshot)) {
@@ -162,7 +162,7 @@ final readonly class ContentEditor
             'equipment' => ['category' => ['required', Rule::enum(EquipmentCategory::class)],
                 'manufacturer' => 'nullable|string|max:255', 'year' => 'nullable|integer|between:1800,2200'],
             'blogs' => ['author_id' => 'nullable|integer|exists:employees,id,deleted_at,NULL',
-                'time_read' => 'integer|min:0', 'views' => 'integer|min:0', 'likes' => 'integer|min:0'],
+                'time_read' => 'integer|min:0', 'likes' => 'integer|min:0'],
             default => [],
         };
     }
@@ -248,6 +248,10 @@ final readonly class ContentEditor
             }
         });
         $section->refreshMenu();
+        if ($record instanceof \App\Models\Page && in_array($record->slug, ContentSection::PAGE_SLUGS, true) && ! $record->isVisible()) {
+            \Orchid\Support\Facades\Alert::warning('Системная страница скрыта с сайта. Ссылки на неё убраны из меню'
+                .($record->slug === 'faq' ? ', ответы FAQ не показываются в поиске' : '').'. Адрес отвечает 404 до публикации.');
+        }
     }
 
     private function checkRelations(Model $record, array $data): void

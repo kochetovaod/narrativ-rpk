@@ -22,23 +22,18 @@ trait HasMedia
      */
     public static function bootHasMedia(): void
     {
-        // При жестком удалении модели очищаем связи и файлы
+        // При окончательном удалении отвязываем галерею и удаляем только вложения,
+        // на которые не ссылаются другие записи, SEO и настройки.
         static::deleting(function ($model) {
             if (method_exists($model, 'isForceDeleting') && ! $model->isForceDeleting()) {
                 return;
             }
 
-            // Удаляем файлы галереи (проверка ссылок происходит внутри delete)
-            $model->attachments->each->delete();
-
-            // Удаляем preview и detail, если они есть
-            if ($model->preview) {
-                $model->preview->delete();
-            }
-
-            if ($model->detail) {
-                $model->detail->delete();
-            }
+            \App\Services\AttachmentUsage::release($model, [
+                ...$model->attachments()->pluck('attachments.id')->all(),
+                $model->preview_id,
+                $model->detail_id,
+            ]);
         });
     }
 
@@ -72,6 +67,44 @@ trait HasMedia
     public function getDetailUrlAttribute(): ?string
     {
         return $this->detail?->url();
+    }
+
+    /**
+     * Первое доступное изображение из перечисленных слотов (preview, detail).
+     * Связи возвращают пустую модель по умолчанию, поэтому проверяется сам файл.
+     *
+     * @return array{url: string, alt: string}|null
+     */
+    public function mainImage(string ...$slots): ?array
+    {
+        foreach ($slots ?: ['preview'] as $slot) {
+            $file = $this->getRelationValue($slot);
+            $url = $file?->exists ? $file->url() : null;
+            if ($url) {
+                return ['url' => $url, 'alt' => (string) ($this->getAttribute($slot.'_alt') ?: $this->getAttribute('title'))];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Изображения карточки: основное (подробное фото, затем превью), затем галерея
+     * без повторов и без отсутствующих файлов.
+     *
+     * @return list<array{url: string, alt: string}>
+     */
+    public function galleryImages(int $limit = 5): array
+    {
+        $images = array_filter([$this->mainImage('detail', 'preview')]);
+        foreach ($this->attachments as $file) {
+            $url = $file->url();
+            if ($url && ! in_array($url, array_column($images, 'url'), true)) {
+                $images[] = ['url' => $url, 'alt' => (string) ($file->alt ?: $this->getAttribute('title'))];
+            }
+        }
+
+        return array_slice(array_values($images), 0, $limit);
     }
 
     /**

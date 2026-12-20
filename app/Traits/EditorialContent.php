@@ -4,18 +4,30 @@ namespace App\Traits;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
 
 trait EditorialContent
 {
     public const EDITOR_FIELDS = ['h1', 'preview_alt', 'detail_alt', 'info_blocks', 'editor_comment', 'editorial_status'];
 
+    /** Ключ записи, открытой в предпросмотре: видна на публичной странице вместе с опубликованными. */
+    private static mixed $previewKey = null;
+
     public static function bootEditorialContent(): void
     {
         static::addGlobalScope('publication', function (Builder $query) {
             if (request()->route() && ! request()->routeIs('platform.*')) {
-                $query->forSite();
+                $key = static::$previewKey;
+                $key === null
+                    ? $query->forSite()
+                    : $query->where(fn (Builder $q) => $q->forSite()->orWhere($q->qualifyColumn($q->getModel()->getKeyName()), $key));
             }
         });
+    }
+
+    public static function allowPreviewOf(?Model $record): void
+    {
+        static::$previewKey = $record?->getKey();
     }
 
     public function scopeEditorialStatus(Builder $query, string $status): Builder

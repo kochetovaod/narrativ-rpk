@@ -5,10 +5,10 @@ namespace App\Orchid\Screens\Lead;
 use App\Models\Lead;
 use App\Orchid\Layouts\Lead\LeadListLayout;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Response;
 use Orchid\Screen\Actions\Link;
 use Orchid\Screen\Screen;
 use Orchid\Support\Facades\Layout;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LeadListScreen extends Screen
 {
@@ -85,65 +85,47 @@ class LeadListScreen extends Screen
     }
 
     /**
-     * Export leads to CSV.
+     * Выгрузка заявок в CSV порциями: память не зависит от числа заявок.
+     * Фильтры и сортировка списка сохраняются, при равенстве порядок задаёт ID.
      */
-    public function export(Request $request)
+    public function export(Request $request): StreamedResponse
     {
         abort_unless($request->user()->hasAccess('platform.leads.export'), 403);
-        $leads = $this->filtered()->get();
+        $leads = $this->filtered()->orderByDesc('id');
 
-        $filename = 'leads_export_'.date('Y-m-d_His').'.csv';
-        $handle = fopen('php://temp', 'w+');
+        return response()->streamDownload(function () use ($leads) {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            // Точка с запятой как разделитель для Excel.
+            fputcsv($handle, ['ID', 'Номер заявки', 'Дата создания', 'Имя', 'Телефон', 'Email', 'Компания', 'Тип заявки',
+                'Статус', 'Приоритет', 'Источник', 'Бюджет', 'Сообщение', 'Ответственный'], ';', '"', '');
+            foreach ($leads->lazy(500) as $lead) {
+                fputcsv($handle, self::csvRow($lead), ';', '"', '');
+            }
+            fclose($handle);
+        }, 'leads_export_'.date('Y-m-d_His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+    }
 
-        // Заголовки CSV (BOM для UTF-8)
-        fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+    private static function csvRow(Lead $lead): array
+    {
+        $cells = [
+            $lead->id,
+            $lead->lead_number,
+            $lead->created_at?->format('d.m.Y H:i'),
+            $lead->name,
+            $lead->phone,
+            $lead->email ?? '',
+            $lead->company_name ?? '',
+            $lead->request_type?->label() ?? '',
+            $lead->status?->label() ?? '',
+            $lead->priority?->label() ?? '',
+            $lead->source ?? '',
+            $lead->budget_range ?? '',
+            $lead->message ?? '',
+            $lead->assignedTo?->name ?? '',
+        ];
 
-        fputcsv($handle, [
-            'ID',
-            'Номер заявки',
-            'Дата создания',
-            'Имя',
-            'Телефон',
-            'Email',
-            'Компания',
-            'Тип заявки',
-            'Статус',
-            'Приоритет',
-            'Источник',
-            'Бюджет',
-            'Сообщение',
-            'Ответственный',
-        ], ';', '"', ''); // Используем точку с запятой как разделитель для Excel
-
-        // Данные
-        foreach ($leads as $lead) {
-            $cells = [
-                $lead->id,
-                $lead->lead_number,
-                $lead->created_at?->format('d.m.Y H:i'),
-                $lead->name,
-                $lead->phone,
-                $lead->email ?? '',
-                $lead->company_name ?? '',
-                $lead->request_type?->label() ?? '',
-                $lead->status?->label() ?? '',
-                $lead->priority?->label() ?? '',
-                $lead->source ?? '',
-                $lead->budget_range ?? '',
-                $lead->message ?? '',
-                $lead->assignedTo?->name ?? '',
-            ];
-            $safe = array_map(fn ($value) => preg_match('/^[\s]*[=+@-]/u', (string) $value) ? "'".$value : $value, $cells);
-            fputcsv($handle, $safe, ';', '"', '');
-        }
-
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-
-        return Response::make($content, 200, [
-            'Content-Type' => 'text/csv; charset=utf-8',
-            'Content-Disposition' => "attachment; filename={$filename}",
-        ]);
+        // Защита от формул в табличных редакторах.
+        return array_map(fn ($value) => preg_match('/^[\s]*[=+@-]/u', (string) $value) ? "'".$value : $value, $cells);
     }
 }

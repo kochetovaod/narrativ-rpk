@@ -36,6 +36,9 @@ class Page extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('sitePages', fn ($query) => $query->whereNull('pages.properties->_internal'));
+        // Меню и поиск скрывают ссылки на снятые с публикации системные страницы.
+        static::saved(fn () => \App\Helpers\NavigationHelper::clearCache());
+        static::deleted(fn () => \App\Helpers\NavigationHelper::clearCache());
     }
 
     protected $fillable = [

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', ui_text('Каталог рекламных решений — SLP'))
+@section('title', ui_text('Каталог рекламных решений — Нарратив'))
 
 @section('content')
 
@@ -50,8 +50,8 @@
                 @foreach ($categories as $category)
                     <a href="{{ route('catalog.category', $category->slug) }}" class="cat-card">
                         <div class="cat-card__image photo-frame">
-                            @if ($category->preview)
-                                <img src="{{ $category->preview->url }}" alt="{{ $category->preview_alt ?: $category->title }}" loading="lazy">
+                            @if ($image = $category->mainImage('preview'))
+                                <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}" loading="lazy">
                             @endif
                             <div class="cat-card__overlay"></div>
                         </div>
@@ -193,8 +193,8 @@
                     @foreach ($portfolios->take(6) as $portfolio)
                         <a href="{{ route('portfolio.show', $portfolio->slug) }}" class="case-card">
                             <div class="case-card__image photo-frame">
-                                @if ($portfolio->preview)
-                                    <img src="{{ $portfolio->preview->url }}" alt="{{ $portfolio->preview_alt ?: $portfolio->title }}"
+                                @if ($image = $portfolio->mainImage('preview'))
+                                    <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}"
                                         loading="lazy">
                                 @endif
                             </div>

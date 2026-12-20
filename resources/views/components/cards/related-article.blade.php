@@ -2,10 +2,10 @@
 
 <a href="{{ route('blog.show', $article->slug) }}" class="related-card">
     <div class="related-card__img">
-        @if ($article->preview)
+        @if ($image = $article->mainImage('preview'))
             <img
-                src="{{ $article->preview->url }}"
-                alt="{{ $article->preview->alt ?? $article->title }}"
+                src="{{ $image['url'] }}"
+                alt="{{ $image['alt'] }}"
                 loading="lazy"
                 onerror="this.parentElement.style.background='#222'">
         @else

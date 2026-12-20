@@ -47,9 +47,10 @@ trait HasSEO
      */
     protected function getDefaultSEOData(): array
     {
+        // Заголовок и описание не копируются: пустое поле подставляет актуальные данные записи.
         return [
-            'title' => $this->title ?? $this->name ?? null,
-            'description' => $this->description ?? $this->excerpt ?? null,
+            'title' => null,
+            'description' => null,
             'robots' => 'index, follow',
         ];
     }

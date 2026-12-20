@@ -1,7 +1,7 @@
 @props(['title', 'route', 'items', 'itemRoute' => '#', 'itemSlug' => 'slug'])
 
 <li class="nav__dropdown">
-    <a href="{{ route($route) }}" class="nav__link">
+    <a href="{{ \App\Helpers\NavigationHelper::routeAvailable($route) ? route($route) : '#' }}" class="nav__link">
         {{ $title }} <span class="arrow">▼</span>
     </a>
     @if ($items->isNotEmpty())

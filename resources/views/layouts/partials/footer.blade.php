@@ -69,11 +69,21 @@
             <div class="footer__column">
                 <h4 class="footer__heading">{{ ui_text('Компания') }}</h4>
                 <ul class="footer__links">
-                    <li><a href="{{ route('about') }}">{{ ui_text('О нас') }}</a></li>
-                    <li><a href="{{ route('portfolio.index') }}">{{ ui_text('Портфолио') }}</a></li>
-                    <li><a href="{{ route('blog.index') }}">{{ ui_text('Блог') }}</a></li>
-                    <li><a href="{{ route('equipment') }}">{{ ui_text('Оборудование') }}</a></li>
-                    <li><a href="{{ route('faq') }}">{{ ui_text('FAQ') }}</a></li>
+                    @if (\App\Helpers\NavigationHelper::routeAvailable('about'))
+                        <li><a href="{{ route('about') }}">{{ ui_text('О нас') }}</a></li>
+                    @endif
+                    @if (\App\Helpers\NavigationHelper::routeAvailable('portfolio.index'))
+                        <li><a href="{{ route('portfolio.index') }}">{{ ui_text('Портфолио') }}</a></li>
+                    @endif
+                    @if (\App\Helpers\NavigationHelper::routeAvailable('blog.index'))
+                        <li><a href="{{ route('blog.index') }}">{{ ui_text('Блог') }}</a></li>
+                    @endif
+                    @if (\App\Helpers\NavigationHelper::routeAvailable('equipment'))
+                        <li><a href="{{ route('equipment') }}">{{ ui_text('Оборудование') }}</a></li>
+                    @endif
+                    @if (\App\Helpers\NavigationHelper::routeAvailable('faq'))
+                        <li><a href="{{ route('faq') }}">{{ ui_text('FAQ') }}</a></li>
+                    @endif
                     <li><a href="{{ route('search') }}">{{ ui_text('Поиск по сайту') }}</a></li>
                     @include('layouts.partials.tool-links')
                 </ul>

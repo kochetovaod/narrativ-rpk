@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Helpers\NavigationHelper;
 use App\Models\Blog;
 use App\Models\BlogCategory;
-use App\Models\Page;
 use App\Models\FaqCategory;
+use App\Models\Page;
 use App\Models\Portfolio;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -74,6 +74,7 @@ class DiscoveryTest extends TestCase
         Portfolio::forceCreate(['title' => 'Вывеска в проекте']);
         $faq = FaqCategory::forceCreate(['title' => 'Вопросы']);
         $faq->questions()->forceCreate(['title' => 'Сколько стоит вывеска?']);
+        \App\Models\Page::forceCreate(['title' => 'FAQ', 'slug' => 'faq']);
         $this->get('/search')->assertOk()->assertViewHas('results', null);
         $this->get('/search?q=ВЫВЕСКА')->assertOk()->assertViewHas('results', fn ($results) => $results->total() === 5)
             ->assertSee(route('catalog.show', ['signs', $product->slug]))->assertSee('Вывеска в блоге')
@@ -124,5 +125,36 @@ class DiscoveryTest extends TestCase
         $this->get('/catalog/stands?min_price=2&sort=price&page=2')->assertSee('Экспонат 14');
         $this->get('/search?q=экспонат&type=product&page=2')->assertOk()
             ->assertViewHas('results', fn ($items) => $items->total() === 14 && count($items) === 4);
+    }
+
+    public function test_hidden_system_pages_disappear_from_menu_and_search_until_published_again(): void
+    {
+        foreach (\App\Orchid\ContentSection::PAGE_SLUGS as $slug) {
+            \App\Models\Page::forceCreate(['title' => 'Страница '.$slug, 'slug' => $slug]);
+        }
+        $faq = FaqCategory::forceCreate(['title' => 'Вопросы', 'slug' => 'faqui']);
+        $faq->questions()->forceCreate(['title' => 'Сколько стоит вывеска?']);
+        $routes = ['about' => 'about', 'contacts' => 'contacts', 'equipment' => 'equipment', 'faq' => 'faq',
+            'blog' => 'blog.index', 'portfolio' => 'portfolio.index', 'services' => 'services.index'];
+
+        foreach ($routes as $slug => $name) {
+            $url = route($name);
+            $page = \App\Models\Page::where('slug', $slug)->sole();
+            $this->get($url)->assertOk();
+            $this->assertStringContainsString('href="'.$url.'"', $this->get('/catalog')->getContent(), $slug);
+
+            $page->forceFill(['editorial_status' => 'draft'])->save();
+            $this->get($url)->assertNotFound();
+            $this->assertStringNotContainsString('href="'.$url.'"', $this->get('/catalog')->getContent(), $slug);
+
+            $page->forceFill(['editorial_status' => 'published'])->save();
+            $this->get($url)->assertOk();
+            $this->assertStringContainsString('href="'.$url.'"', $this->get('/catalog')->getContent(), $slug);
+        }
+
+        $this->get('/search?q=вывеска')->assertViewHas('results', fn ($results) => $results->total() === 1)->assertSee(route('faq').'#faqui');
+        \App\Models\Page::where('slug', 'faq')->sole()->delete();
+        $this->get('/search?q=вывеска')->assertViewHas('results', fn ($results) => $results->total() === 0)->assertDontSee('#faqui');
+        $this->get('/search?q=вывеска&type=faq')->assertOk()->assertViewHas('type', '');
     }
 }

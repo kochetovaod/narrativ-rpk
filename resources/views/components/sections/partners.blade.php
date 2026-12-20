@@ -15,9 +15,11 @@
                         <meta itemprop="position" content="{{ $index + 1 }}">
 
                         <div itemprop="item" itemscope itemtype="https://schema.org/Organization">
-                            <img src="{{ $client->preview->url }}" alt="{{ $client->title }}" decoding="async"
+                            @if ($imgSrc = $client->preview->url)
+                            <img src="{{ $imgSrc }}" alt="{{ $client->title }}" decoding="async"
                                 fetchpriority="low" loading="lazy" itemprop="logo" itemscope
                                 itemtype="https://schema.org/ImageObject">
+                            @endif
                         </div>
                     </div>
                 @endforeach

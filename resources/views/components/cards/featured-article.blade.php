@@ -1,11 +1,13 @@
 @props(['article'])
 
 <a href="{{ route('blog.show', $article->slug) }}" class="blog-hero-card">
+    @if ($imgSrc = $article->detail->url)
     <img
-        src="{{ $article->detail->url }}"
+        src="{{ $imgSrc }}"
         alt="{{ $article->detail->alt ?? $article->title }}"
         loading="lazy"
         onerror="this.style.background='#111'">
+    @endif
     <div class="blog-hero-card__overlay"></div>
     <div class="blog-hero-card__body">
         <span class="blog-hero-card__tag">{{ $article->category?->title ?? ui_text('Блог') }}</span>

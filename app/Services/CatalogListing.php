@@ -14,10 +14,18 @@ class CatalogListing
 {
     public function data(ProductCategory $category, Request $request): array
     {
-        $category->load(['filters' => fn ($filters) => $filters->active()->orderBy('sort')
-            ->with(['values' => fn ($values) => $values->active()])]);
+        $category->load(ProductCategory::publicFilters());
         $filters = $category->filters->keyBy('code');
-        $validator = Validator::make($request->query(), [
+        $query = $request->query();
+        // Пустое значение — вариант «Любой» у переключателя и списка.
+        if (isset($query['filters']) && is_array($query['filters'])) {
+            foreach ($query['filters'] as $code => $ids) {
+                if (is_array($ids)) {
+                    $query['filters'][$code] = array_values(array_filter($ids, fn ($id) => $id !== null && $id !== ''));
+                }
+            }
+        }
+        $validator = Validator::make($query, [
             'filters' => ['sometimes', 'array', 'max:50'],
             'filters.*' => ['array', 'max:100'],
             'filters.*.*' => ['integer', 'min:1'],
@@ -33,7 +41,8 @@ class CatalogListing
         foreach ($params['filters'] ?? [] as $code => $ids) {
             $filter = $filters->get($code);
             $ids = array_unique(array_map('intval', $ids));
-            if (! $filter || array_diff($ids, $filter->values->modelKeys())) {
+            $single = in_array($filter?->type, ['radio', 'select'], true);
+            if (! $filter || array_diff($ids, $filter->values->modelKeys()) || ($single && count($ids) > 1)) {
                 $invalid = true;
                 break;
             }
@@ -73,8 +82,7 @@ class CatalogListing
             $query->orderBy($sort);
         }
 
-        $products = $query->with(['preview', 'filterValues' => fn ($values) => $values->active()
-            ->whereIn('filter_id', $filters->modelKeys())])
+        $products = $query->with(['preview', 'filterValues' => fn ($values) => $values->publicFor($category->id)])
             ->orderBy('products.id')->paginate(12, ['products.*'], 'page', $params['page'] ?? 1)
             ->appends($params);
 

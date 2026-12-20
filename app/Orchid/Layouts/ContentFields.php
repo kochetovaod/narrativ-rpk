@@ -86,9 +86,12 @@ class ContentFields extends Rows
             case 'blogs':
                 $fields[] = Select::make('blog.author_id')->title('Автор')->fromModel(Employee::class, 'title')->empty('Без автора');
                 $fields[] = Select::make('blog.tags.')->title('Теги')->multiple()->options(Tag::orderBy('title')->pluck('title', 'id')->all());
-                foreach (['time_read' => 'Время чтения, мин', 'views' => 'Просмотры', 'likes' => 'Отметки «Нравится»'] as $name => $label) {
+                foreach (['time_read' => 'Время чтения, мин', 'likes' => 'Отметки «Нравится»'] as $name => $label) {
                     $fields[] = Input::make("blog.$name")->title($label)->type('number')->min(0);
                 }
+                // Счётчик ведёт публичная страница атомарным увеличением. Форма его только показывает.
+                $fields[] = Input::make('blog.views')->title('Просмотры')->type('number')->readonly()->disabled()
+                    ->help('Считается автоматически при открытии статьи на сайте.');
                 break;
         }
 

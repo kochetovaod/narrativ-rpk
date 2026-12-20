@@ -47,8 +47,15 @@ class LeadTask extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * Завершить открытую задачу. Повторный вызов и отменённая задача ничего не меняют.
+     */
     public function complete(): self
     {
+        if ($this->status->isFinal()) {
+            return $this;
+        }
+
         $this->status = TaskStatus::COMPLETED;
         $this->completed_at = now();
         $this->save();
@@ -56,10 +63,14 @@ class LeadTask extends Model
         return $this;
     }
 
+    /**
+     * Срок хранится датой без времени: задача просрочена со следующего дня
+     * в часовом поясе приложения и только пока она открыта.
+     */
     public function isOverdue(): bool
     {
-        return $this->due_date
-            && $this->due_date->isPast()
-            && $this->status !== TaskStatus::COMPLETED;
+        return $this->due_date !== null
+            && $this->status->isActive()
+            && $this->due_date->toDateString() < now()->toDateString();
     }
 }

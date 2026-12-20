@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Helpers\NavigationHelper;
 use App\Models\Blog;
 use App\Models\FAQ;
 use App\Models\FaqCategory;
@@ -29,7 +30,11 @@ class SiteSearch
         $term = $request->query('q');
         $term = is_string($term) ? trim(mb_substr($term, 0, 120)) : '';
         $type = $request->query('type');
-        $type = is_string($type) && isset(self::TYPES[$type]) ? $type : '';
+        $types = self::TYPES;
+        if (! NavigationHelper::routeAvailable('faq')) {
+            unset($types['faq']);
+        }
+        $type = is_string($type) && isset($types[$type]) ? $type : '';
         if ($term === '') {
             return ['term' => '', 'type' => '', 'results' => null, 'counts' => []];
         }
@@ -44,7 +49,7 @@ class SiteSearch
         }
         $pattern = '%'.strtr(mb_strtolower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
         $union = null;
-        foreach (self::TYPES as $kind => $model) {
+        foreach ($types as $kind => $model) {
             $query = $model::query()->select(['id', 'title', 'slug', 'excerpt', 'preview_id'])
                 ->selectRaw('? as kind', [$kind])
                 ->selectRaw("case when $lower(title) like ? escape '!' then 0 else 1 end as weight", [$pattern])

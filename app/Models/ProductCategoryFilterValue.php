@@ -81,4 +81,15 @@ class ProductCategoryFilterValue extends Model
     {
         return $query->where('active', true);
     }
+
+    /**
+     * Scope: значения, видимые посетителю в категории. Активное значение активной группы
+     * этой категории в порядке сортировки, при равенстве — по идентификатору.
+     */
+    public function scopePublicFor($query, int $categoryId)
+    {
+        return $query->active()
+            ->whereHas('filter', fn ($filter) => $filter->active()->where('category_id', $categoryId))
+            ->reorder()->orderBy($this->qualifyColumn('sort'))->orderBy($this->qualifyColumn('id'));
+    }
 }

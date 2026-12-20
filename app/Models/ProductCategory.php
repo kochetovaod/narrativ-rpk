@@ -99,4 +99,22 @@ class ProductCategory extends Model implements HasCropperConfig
     {
         return $this->hasMany(ProductCategoryFilter::class, 'category_id');
     }
+
+    /**
+     * Scope: заранее загрузить активные группы фильтров с активными значениями.
+     * Полная связь filters остаётся для панели.
+     */
+    public function scopeWithPublicFilters($query)
+    {
+        return $query->with(self::publicFilters());
+    }
+
+    /**
+     * Ограничения связи для with() и load().
+     */
+    public static function publicFilters(): array
+    {
+        return ['filters' => fn ($filters) => $filters->active()->orderBy('sort')->orderBy('id')
+            ->with(['values' => fn ($values) => $values->active()->reorder()->orderBy('sort')->orderBy('id')])];
+    }
 }

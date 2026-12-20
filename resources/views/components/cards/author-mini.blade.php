@@ -3,10 +3,12 @@
 <div class="article-author">
     @if ($employee && $employee->preview)
         <div class="article-author__avatar">
+            @if ($imgSrc = $employee->preview->url)
             <img
                 class="author-avatar_img"
-                src="{{ $employee->preview->url }}"
+                src="{{ $imgSrc }}"
                 alt="{{ ui_text('фото') }} {{ $employee->title }}">
+            @endif
         </div>
     @endif
     <div>

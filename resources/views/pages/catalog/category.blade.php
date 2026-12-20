@@ -109,22 +109,41 @@
                         </fieldset>
 
                         @foreach ($category->filters as $filter)
-                            <div class="filter-block">
-                                <div class="filter-block__title">
+                            @php($chosen = $selected[$filter->code] ?? [])
+                            @php($titleId = 'filter-'.$filter->id.'-title')
+                            <div class="filter-block" @if ($filter->type === 'radio') role="radiogroup" aria-labelledby="{{ $titleId }}" @endif>
+                                <div class="filter-block__title" id="{{ $titleId }}">
                                     {{ $filter->title }}
                                     <span>›</span>
                                 </div>
-                                @foreach ($filter->values as $value)
-                                    <label class="filter-option">
-                                        <input
-                                            type="checkbox"
-                                            name="filters[{{ $filter->code }}][]"
-                                            value="{{ $value->id }}"
-                                            @checked(in_array($value->id, $selected[$filter->code] ?? [], true))>
-                                        <span class="filter-option__label">{{ $value->value }}</span>
-                                        <span class="filter-option__count">{{ $counts[$value->id] ?? 0 }}</span>
-                                    </label>
-                                @endforeach
+                                @if ($filter->type === 'select')
+                                    <select class="filter-select" name="filters[{{ $filter->code }}][]" aria-labelledby="{{ $titleId }}">
+                                        <option value="">{{ ui_text('Любой вариант') }}</option>
+                                        @foreach ($filter->values as $value)
+                                            <option value="{{ $value->id }}" @selected(in_array($value->id, $chosen, true))>
+                                                {{ $value->value }} ({{ $counts[$value->id] ?? 0 }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                @else
+                                    @if ($filter->type === 'radio')
+                                        <label class="filter-option">
+                                            <input type="radio" name="filters[{{ $filter->code }}][]" value="" @checked(!$chosen)>
+                                            <span class="filter-option__label">{{ ui_text('Любой вариант') }}</span>
+                                        </label>
+                                    @endif
+                                    @foreach ($filter->values as $value)
+                                        <label class="filter-option">
+                                            <input
+                                                type="{{ $filter->type === 'radio' ? 'radio' : 'checkbox' }}"
+                                                name="filters[{{ $filter->code }}][]"
+                                                value="{{ $value->id }}"
+                                                @checked(in_array($value->id, $chosen, true))>
+                                            <span class="filter-option__label">{{ $value->value }}</span>
+                                            <span class="filter-option__count">{{ $counts[$value->id] ?? 0 }}</span>
+                                        </label>
+                                    @endforeach
+                                @endif
                             </div>
                         @endforeach
 
@@ -194,8 +213,7 @@
                                             @if ($product->price_from)
                                                 <div class="product-card__price">
                                                     <span>{{ ui_text('от') }}</span>
-                                                    <strong>{{ number_format($product->price_from, 0, '.', ' ') }}
-                                                        {{ ui_text('₽') }}</strong>
+                                                    <strong><x-price :value="$product->price_from" :unit="$product->price_unit" /></strong>
                                                 </div>
                                             @else
                                                 <div class="product-card__price">

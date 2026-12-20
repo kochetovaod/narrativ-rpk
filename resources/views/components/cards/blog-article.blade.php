@@ -7,11 +7,13 @@
     data-tags="{{ $article->tags->pluck('slug')->implode(' ') }}">
 
     <div class="blog-page-card__image photo-frame">
+        @if ($imgSrc = $article->preview->url)
         <img
-            src="{{ $article->preview->url }}"
+            src="{{ $imgSrc }}"
             alt="{{ $article->preview_alt ?: ($article->preview->alt ?? $article->title) }}"
             loading="lazy"
             onerror="this.style.background='#111'">
+        @endif
         <div class="blog-page-card__tags">
             <span class="blog-page-card__tag">{{ $article->category?->title ?? ui_text('Блог') }}</span>
         </div>

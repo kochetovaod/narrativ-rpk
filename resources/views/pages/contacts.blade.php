@@ -274,30 +274,15 @@
                         @endif
                     </div>
 
-                    @if (setting('company_card_file') || setting('company_requisites_file'))
+                    @if ($documents)
                         <div class="contacts-download">
-                            @if (setting('company_card_file'))
-                                @php
-                                    $cardFile = \Orchid\Attachment\Models\Attachment::find(
-                                        setting('company_card_file'),
-                                    );
-                                @endphp
-                                @if ($cardFile)
-                                    <a href="{{ $cardFile->url() }}" class="btn btn--outline btn--small" download>{{ ui_text('Скачать карточку компании (.vcf)') }}</a>
-                                @endif
-                            @endif
-
-                            @if (setting('company_requisites_file'))
-                                @php
-                                    $requisitesFile = \Orchid\Attachment\Models\Attachment::find(
-                                        setting('company_requisites_file'),
-                                    );
-                                @endphp
-                                @if ($requisitesFile)
-                                    <a href="{{ $requisitesFile->url() }}" class="btn btn--outline btn--small"
-                                        download>{{ ui_text('Скачать реквизиты (.pdf)') }}</a>
-                                @endif
-                            @endif
+                            @isset($documents['card'])
+                                <a href="{{ $documents['card'] }}" class="btn btn--outline btn--small" download>{{ ui_text('Скачать карточку компании (.vcf)') }}</a>
+                            @endisset
+                            @isset($documents['requisites'])
+                                <a href="{{ $documents['requisites'] }}" class="btn btn--outline btn--small"
+                                    download>{{ ui_text('Скачать реквизиты (.pdf)') }}</a>
+                            @endisset
                         </div>
                     @endif
                 </div>

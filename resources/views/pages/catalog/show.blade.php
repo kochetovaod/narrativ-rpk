@@ -31,13 +31,11 @@
 
             <div class="product-hero">
                 {{-- Галерея --}}
+                @php($gallery = $product->galleryImages(5))
                 <div class="product-gallery">
                     <div class="product-gallery__main">
-                        @if ($product->detail)
-                            <img src="{{ $product->detail->url }}" alt="{{ $product->detail_alt ?: $product->title }}" id="galleryMain"
-                                loading="eager">
-                        @elseif($product->preview)
-                            <img src="{{ $product->preview->url }}" alt="{{ $product->preview_alt ?: $product->title }}" id="galleryMain"
+                        @if ($gallery)
+                            <img src="{{ $gallery[0]['url'] }}" alt="{{ $gallery[0]['alt'] }}" id="galleryMain"
                                 loading="eager">
                         @else
                             <div class="product-gallery__placeholder">
@@ -57,14 +55,16 @@
                         </div>
                     </div>
 
-                    {{-- Дополнительные миниатюры (если есть прикреплённые файлы) --}}
-                    @if ($product->attachment && $product->attachment->count() > 1)
+                    {{-- Миниатюры: основное фото и галерея, если изображений больше одного --}}
+                    @if (count($gallery) > 1)
                         <div class="product-gallery__thumbs">
-                            @foreach ($product->attachment->take(5) as $i => $att)
+                            @foreach ($gallery as $i => $image)
                                 <button class="gallery-thumb @if ($i === 0) active @endif"
-                                    onclick="switchGallery(this, '{{ $att->url }}')"
+                                    data-src="{{ $image['url'] }}" data-alt="{{ $image['alt'] }}"
+                                    onclick="switchGallery(this)"
+                                    aria-label="{{ ui_text('Фото') }} {{ $i + 1 }}" aria-pressed="{{ $i === 0 ? 'true' : 'false' }}"
                                     type="button">
-                                    <img src="{{ $att->url }}" alt="">
+                                    <img src="{{ $image['url'] }}" alt="">
                                 </button>
                             @endforeach
                         </div>
@@ -95,8 +95,7 @@
                     @if ($product->price_from)
                         <div class="product-info__price">
                             <span class="product-info__price-label">{{ ui_text('Стоимость от') }}</span>
-                            <span class="product-info__price-val">{{ number_format($product->price_from, 0, '.', ' ') }}
-                                {{ ui_text('₽') }}</span>
+                            <span class="product-info__price-val"><x-price :value="$product->price_from" :unit="$product->price_unit" /></span>
                         </div>
                     @endif
 
@@ -200,8 +199,8 @@
                     <div class="works-grid photo-grid">
                         @foreach ($portfolios as $portfolio)
                             <a href="{{ route('portfolio.show', $portfolio->slug) }}" class="work-item photo-frame">
-                                @if ($portfolio->preview)
-                                    <img src="{{ $portfolio->preview->url }}" alt="{{ $portfolio->preview_alt ?: $portfolio->title }}"
+                                @if ($image = $portfolio->mainImage('preview'))
+                                    <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}"
                                         loading="lazy">
                                 @endif
                                 <div class="work-item__overlay">
@@ -231,8 +230,8 @@
                         <article class="product-card">
                             <a href="{{ route('catalog.show', [$category->slug, $rel->slug]) }}"
                                 aria-label="{{ $rel->title }}" class="product-card__image photo-frame">
-                                @if ($rel->preview)
-                                    <img src="{{ $rel->preview->url }}" alt="{{ $rel->preview_alt ?: $rel->title }}" loading="lazy">
+                                @if ($image = $rel->mainImage('preview'))
+                                    <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}" loading="lazy">
                                 @endif
                             </a>
                             <div class="product-card__body">
@@ -242,7 +241,7 @@
                                 <div class="product-card__footer">
                                     <div class="product-card__price">
                                         @if ($rel->price_from)
-                                            <strong>{{ ui_text('от') }} {{ number_format($rel->price_from, 0, '.', ' ') }} {{ ui_text('₽') }}</strong>
+                                            <strong>{{ ui_text('от') }} <x-price :value="$rel->price_from" :unit="$rel->price_unit" /></strong>
                                         @else
                                             <strong>{{ ui_text('По запросу') }}</strong>
                                         @endif
@@ -667,10 +666,16 @@
         }
 
         // ===== GALLERY =====
-        function switchGallery(btn, src) {
-            document.getElementById('galleryMain').src = src;
-            document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+        function switchGallery(btn) {
+            const main = document.getElementById('galleryMain');
+            main.src = btn.dataset.src;
+            main.alt = btn.dataset.alt;
+            document.querySelectorAll('.gallery-thumb').forEach(t => {
+                t.classList.remove('active');
+                t.setAttribute('aria-pressed', 'false');
+            });
             btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
         }
     </script>
 @endpush

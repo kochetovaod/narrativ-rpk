@@ -38,8 +38,11 @@ class PageController extends Controller
     public function contacts()
     {
         $page = Page::where('slug', 'contacts')->firstOrFail();
+        $keys = ['card' => setting('company_card_file'), 'requisites' => setting('company_requisites_file')];
+        $files = \Orchid\Attachment\Models\Attachment::whereKey(array_filter(array_map('intval', $keys)))->get()->keyBy('id');
+        $documents = array_filter(array_map(fn ($id) => $files->get((int) $id)?->url(), $keys));
 
-        return view('pages.contacts', compact('page'));
+        return view('pages.contacts', compact('page', 'documents'));
     }
 
     public function equipment()
@@ -110,8 +113,8 @@ class PageController extends Controller
     // Каталог
     public function catalogIndex()
     {
-        $categories = ProductCategory::with('preview')->get();
-        $portfolios = Portfolio::all();
+        $categories = ProductCategory::with('preview')->withPublicFilters()->get();
+        $portfolios = Portfolio::with('preview')->orderBy('sort')->orderBy('id')->limit(6)->get();
 
         return view('pages.catalog.index', compact('categories', 'portfolios'));
     }
@@ -129,6 +132,7 @@ class PageController extends Controller
     public function catalogShow(ProductCategory $category, Product $product)
     {
         abort_unless((int) $product->category_id === (int) $category->id, 404);
+        $product->load(['filterValues' => fn ($values) => $values->publicFor($category->id)]);
         $portfolios = $product->portfolios()->with('preview')->get();
 
         return view('pages.catalog.show', compact('category', 'product', 'portfolios'));
@@ -171,8 +175,9 @@ class PageController extends Controller
     public function servicesShow(Service $service)
     {
         $services = Service::with('preview')->get();
+        $works = $service->portfolios()->with('preview')->limit(3)->get();
 
-        return view('pages.services.show', compact('service', 'services'));
+        return view('pages.services.show', compact('service', 'services', 'works'));
     }
 
     // Лендинги

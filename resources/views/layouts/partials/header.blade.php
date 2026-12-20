@@ -13,20 +13,32 @@
                     itemRoute="catalog.category" />
                 <x-nav-dropdown :title="ui_text('Услуги')" route="services.index" :items="$navServices" itemRoute="services.show" />
 
-                <li><x-nav-link :href="route('portfolio.index')">{{ ui_text('Портфолио') }}</x-nav-link></li>
+                @if (\App\Helpers\NavigationHelper::routeAvailable('portfolio.index'))
+                    <li><x-nav-link :href="route('portfolio.index')">{{ ui_text('Портфолио') }}</x-nav-link></li>
+                @endif
                 <li class="nav__dropdown">
-                    <a href="{{ route('about') }}" class="nav__link">
+                    <a href="{{ \App\Helpers\NavigationHelper::routeAvailable('about') ? route('about') : '#' }}" class="nav__link">
                         {{ ui_text('О компании') }} <span class="arrow">▼</span>
                     </a>
                     <ul class="dropdown__menu">
-                        <li><x-nav-link :href="route('about')">{{ ui_text('О нас') }}</x-nav-link></li>
-                        <li><x-nav-link :href="route('blog.index')">{{ ui_text('Блог') }}</x-nav-link></li>
-                        <li><x-nav-link :href="route('equipment')">{{ ui_text('Оборудование') }}</x-nav-link></li>
-                        <li><x-nav-link :href="route('faq')">{{ ui_text('FAQ') }}</x-nav-link></li>
+                        @if (\App\Helpers\NavigationHelper::routeAvailable('about'))
+                            <li><x-nav-link :href="route('about')">{{ ui_text('О нас') }}</x-nav-link></li>
+                        @endif
+                        @if (\App\Helpers\NavigationHelper::routeAvailable('blog.index'))
+                            <li><x-nav-link :href="route('blog.index')">{{ ui_text('Блог') }}</x-nav-link></li>
+                        @endif
+                        @if (\App\Helpers\NavigationHelper::routeAvailable('equipment'))
+                            <li><x-nav-link :href="route('equipment')">{{ ui_text('Оборудование') }}</x-nav-link></li>
+                        @endif
+                        @if (\App\Helpers\NavigationHelper::routeAvailable('faq'))
+                            <li><x-nav-link :href="route('faq')">{{ ui_text('FAQ') }}</x-nav-link></li>
+                        @endif
                         @include('layouts.partials.tool-links')
                     </ul>
                 </li>
-                <li><x-nav-link :href="route('contacts')">{{ ui_text('Контакты') }}</x-nav-link></li>
+                @if (\App\Helpers\NavigationHelper::routeAvailable('contacts'))
+                    <li><x-nav-link :href="route('contacts')">{{ ui_text('Контакты') }}</x-nav-link></li>
+                @endif
             </ul>
         </nav>
 
