@@ -38,8 +38,11 @@ class PageController extends Controller
     public function contacts()
     {
         $page = Page::where('slug', 'contacts')->firstOrFail();
+        $keys = ['card' => setting('company_card_file'), 'requisites' => setting('company_requisites_file')];
+        $files = \Orchid\Attachment\Models\Attachment::whereKey(array_filter(array_map('intval', $keys)))->get()->keyBy('id');
+        $documents = array_filter(array_map(fn ($id) => $files->get((int) $id)?->url(), $keys));
 
-        return view('pages.contacts', compact('page'));
+        return view('pages.contacts', compact('page', 'documents'));
     }
 
     public function equipment()
@@ -172,8 +175,9 @@ class PageController extends Controller
     public function servicesShow(Service $service)
     {
         $services = Service::with('preview')->get();
+        $works = $service->portfolios()->with('preview')->limit(3)->get();
 
-        return view('pages.services.show', compact('service', 'services'));
+        return view('pages.services.show', compact('service', 'services', 'works'));
     }
 
     // Лендинги

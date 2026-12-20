@@ -112,12 +112,14 @@
             <div class="section-label">{{ ui_text('Наши работы по этой услуге') }}</div>
             <h2 class="section-title">{{ ui_text('Реализованные проекты') }}</h2>
             <div class="photo-grid" style="margin-bottom:40px;">
-                @foreach ($service->portfolios()->limit(3)->get() as $work)
+                @foreach ($works as $work)
                     <a href="{{ route('portfolio.show', $work->slug) }}"
                         class="photo-frame">
-                        <img src="{{ $work->preview->url }}" alt="{{ $work->preview_alt ?: $work->title }}"
-                            style="width:100%;height:100%;object-fit:cover;"
-                            onerror="this.parentElement.style.background='#111'">
+                        @if ($image = $work->mainImage('preview'))
+                            <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}"
+                                style="width:100%;height:100%;object-fit:cover;"
+                                onerror="this.parentElement.style.background='#111'">
+                        @endif
                         <div
                             style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.7) 0%,transparent 50%);display:flex;align-items:flex-end;padding:16px;">
                             <span style="font-size:13px;font-weight:600;color:#fff;">{{ $work->title }}</span>

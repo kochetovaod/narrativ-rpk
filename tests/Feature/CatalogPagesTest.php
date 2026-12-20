@@ -202,6 +202,32 @@ class CatalogPagesTest extends TestCase
         Storage::disk('public')->assertMissing('test/shared.png');
     }
 
+    public function test_service_works_and_contact_documents_are_prepared_before_render(): void
+    {
+        $service = \App\Models\Service::forceCreate(['title' => 'Монтаж', 'slug' => 'montazh']);
+        foreach (range(1, 4) as $i) {
+            $work = \App\Models\Portfolio::forceCreate(['title' => "Работа $i", 'slug' => "work-$i", 'sort' => $i,
+                'preview_id' => $i === 1 ? $this->file("work$i") : null]);
+            $work->services()->attach($service);
+        }
+        $queries = 0;
+        DB::listen(function ($query) use (&$queries) {
+            if (str_contains($query->sql, 'from "attachments"')) {
+                $queries++;
+            }
+        });
+        $html = $this->get('/services/montazh')->assertOk()->assertSee('Работа 1')->assertSee('/test/work1.png', false)->getContent();
+        $this->assertLessThanOrEqual(2, $queries, 'превью работ загружаются одним запросом');
+        $this->assertStringNotContainsString('src="" alt="Работа', $html);
+
+        \App\Models\Page::forceCreate(['title' => 'Контакты', 'slug' => 'contacts']);
+        \App\Models\Setting::set('company_requisites_file', (string) $this->file('requisites'));
+        \App\Models\Setting::set('company_card_file', '999999');
+        \App\Models\Setting::set('company_inn', '6300000000');
+        $this->get('/contacts')->assertOk()->assertSee('/test/requisites.png', false)
+            ->assertSee('Скачать реквизиты (.pdf)')->assertDontSee('Скачать карточку компании (.vcf)');
+    }
+
     public function test_catalog_index_query_count_does_not_grow_with_categories(): void
     {
         $count = function (): int {

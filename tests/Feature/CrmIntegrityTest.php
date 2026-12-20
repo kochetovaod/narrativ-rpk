@@ -130,6 +130,40 @@ class CrmIntegrityTest extends TestCase
         $this->assertStringContainsString(";'=СУММ(A1);", $csv);
     }
 
+    public function test_user_roles_change_only_when_the_roles_block_is_submitted(): void
+    {
+        $role = \Orchid\Platform\Models\Role::create(['name' => 'Редактор', 'slug' => 'editor', 'permissions' => ['platform.products.view' => true]]);
+        $user = User::factory()->create(['permissions' => ['platform.index' => true]]);
+        $user->roles()->attach($role);
+        $save = function (array $user) use (&$target) {
+            Dashboard::flushState();
+
+            return $this->post(route('platform.systems.users.edit', [$target, 'method' => 'save']), ['user' => $user + [
+                'name' => 'Сотрудник', 'email' => $target->email,
+            ]]);
+        };
+        $target = $user;
+
+        // Частичная форма без блока ролей и без прав сохраняет прежние роли и права.
+        $save([])->assertSessionHasNoErrors();
+        $this->assertSame([$role->id], $user->roles()->pluck('id')->all());
+        $this->assertTrue($user->refresh()->hasAccess('platform.index'));
+        $this->assertSame('Сотрудник', $user->name);
+
+        // Форма с блоком ролей и пустым выбором снимает последнюю роль.
+        Dashboard::flushState();
+        $this->get(route('platform.systems.users.edit', $user))->assertOk()->assertSee('name="user[roles_present]"', false);
+        $save(['roles_present' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame([], $user->roles()->pluck('id')->all());
+        $save(['roles' => [$role->id]])->assertSessionHasNoErrors();
+        $this->assertSame([$role->id], $user->roles()->pluck('id')->all());
+
+        // Удалить себя по-прежнему нельзя.
+        Dashboard::flushState();
+        $this->post(route('platform.systems.users.edit', [auth()->user(), 'method' => 'remove']));
+        $this->assertModelExists(auth()->user());
+    }
+
     public function test_concurrent_edit_is_reported_and_keeps_newer_data(): void
     {
         $lead = Lead::create(['name' => 'Тест', 'phone' => '+79000000001', 'request_type' => 'callback']);
