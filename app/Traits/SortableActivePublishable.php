@@ -29,6 +29,14 @@ trait SortableActivePublishable
     }
 
     /**
+     * Единые типы для правил публикации: логическая активность и дата публикации.
+     */
+    public function initializeSortableActivePublishable(): void
+    {
+        $this->mergeCasts(array_diff_key(['active' => 'boolean', 'published_at' => 'datetime'], $this->getCasts()));
+    }
+
+    /**
      * Get the next sort value
      */
     public function getNextSortValue(): int
@@ -61,11 +69,13 @@ trait SortableActivePublishable
     }
 
     /**
-     * Scope: только опубликованные записи (published_at <= now)
+     * Scope: дата публикации наступила. Запись без даты считается опубликованной,
+     * как и в EditorialContent::scopeForSite().
      */
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('published_at', '<=', Carbon::now());
+        return $query->where(fn (Builder $q) => $q->whereNull($q->qualifyColumn('published_at'))
+            ->orWhere($q->qualifyColumn('published_at'), '<=', Carbon::now()));
     }
 
     /**
@@ -77,22 +87,25 @@ trait SortableActivePublishable
     }
 
     /**
-     * Scope: черновики (еще не опубликованы или неактивны)
+     * Scope: записи, скрытые с сайта (неактивны или дата публикации ещё не наступила)
      */
     public function scopeDrafts(Builder $query): Builder
     {
         return $query->where(function (Builder $q) {
             $q->where('active', false)
-                ->orWhere('published_at', '>', Carbon::now())
-                ->orWhereNull('published_at');
+                ->orWhere('published_at', '>', Carbon::now());
         });
     }
 
     /**
-     * Scope: опубликованные И активные (для показа на сайте)
+     * Scope: записи, видимые на сайте. Совпадает с isVisible().
      */
     public function scopeVisible(Builder $query): Builder
     {
+        if (method_exists($this, 'scopeForSite')) {
+            return $query->forSite();
+        }
+
         return $query->active()->published();
     }
 
@@ -237,11 +250,12 @@ trait SortableActivePublishable
     }
 
     /**
-     * Проверка: опубликована ли запись
+     * Проверка: запись опубликована редактором и дата публикации наступила (или не задана)
      */
     public function isPublished(): bool
     {
-        return $this->published_at && $this->published_at <= Carbon::now();
+        return ($this->getAttribute('editorial_status') ?? 'published') === 'published'
+            && ($this->published_at === null || $this->published_at <= Carbon::now());
     }
 
     /**
@@ -249,7 +263,7 @@ trait SortableActivePublishable
      */
     public function isActive(): bool
     {
-        return $this->active === true;
+        return (bool) $this->active;
     }
 
     /**
@@ -273,15 +287,16 @@ trait SortableActivePublishable
      */
     public function getStatusAttribute(): string
     {
-        if (! $this->active) {
+        $editorial = $this->getAttribute('editorial_status') ?? 'published';
+        if ($editorial !== 'published') {
+            return \App\Orchid\ContentSection::STATUSES[$editorial] ?? 'Черновик';
+        }
+
+        if (! $this->isActive()) {
             return 'Неактивна';
         }
 
-        if (! $this->published_at) {
-            return 'Черновик';
-        }
-
-        if ($this->published_at > Carbon::now()) {
+        if ($this->isScheduled()) {
             return 'Запланирована на '.$this->published_at->format('d.m.Y H:i');
         }
 
@@ -293,23 +308,19 @@ trait SortableActivePublishable
      */
     public function getStatusColorAttribute(): string
     {
-        if (! $this->active) {
-            return 'gray';
-        }
-
-        if (! $this->published_at) {
+        if (($this->getAttribute('editorial_status') ?? 'published') !== 'published') {
             return 'yellow';
         }
 
-        if ($this->published_at > Carbon::now()) {
-            return 'blue';
+        if (! $this->isActive()) {
+            return 'gray';
         }
 
-        return 'green';
+        return $this->isScheduled() ? 'blue' : 'green';
     }
 
     public static function scopeOrdered(Builder $query, string $direction = 'asc'): Builder
     {
-        return $query->active()->published()->orderBy('sort', $direction);
+        return $query->visible()->orderBy('sort', $direction);
     }
 }

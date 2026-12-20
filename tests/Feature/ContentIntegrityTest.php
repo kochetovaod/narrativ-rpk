@@ -31,6 +31,40 @@ class ContentIntegrityTest extends TestCase
         return $this->post(route('platform.'.$route, [$id, 'method' => 'save']), $data);
     }
 
+    public function test_publication_rules_agree_between_query_instance_and_route(): void
+    {
+        $this->freezeSecond();
+        $category = \App\Models\ProductCategory::forceCreate(['title' => 'Стенды', 'slug' => 'stands']);
+        $dates = ['null' => null, 'past' => now()->subDay(), 'now' => now(), 'future' => now()->addDay()];
+        $n = 0;
+        foreach ([\App\Models\Service::class, \App\Models\Product::class] as $model) {
+            foreach ([null, 'draft', 'approved', 'published'] as $status) {
+                foreach ([true, false] as $active) {
+                    foreach ($dates as $label => $date) {
+                        $slug = 'r'.(++$n);
+                        $record = $model::forceCreate(['title' => 'Запись '.$n, 'slug' => $slug, 'active' => $active, 'published_at' => $date]
+                            + ($model === \App\Models\Product::class ? ['category_id' => $category->id] : []));
+                        if ($status !== null) {
+                            $record->forceFill(['editorial_status' => $status])->save();
+                        }
+                        $case = class_basename($model)." status=$status active=".var_export($active, true)." date=$label";
+                        $expected = in_array($status, [null, 'published'], true) && $active && $label !== 'future';
+                        $fresh = $model::withoutGlobalScopes()->findOrFail($record->id);
+
+                        $this->assertSame($expected, $model::withoutGlobalScopes()->forSite()->whereKey($record->id)->exists(), "forSite: $case");
+                        $this->assertSame($expected, $model::withoutGlobalScopes()->visible()->whereKey($record->id)->exists(), "visible: $case");
+                        $this->assertSame($expected, $fresh->isVisible(), "isVisible: $case");
+                        $this->assertIsString($fresh->status, $case);
+                        $this->assertSame($expected, $fresh->status === 'Опубликована', "status: $case");
+                        $url = $model === \App\Models\Service::class ? "/services/$slug" : "/catalog/stands/$slug";
+                        $this->get($url)->assertStatus($expected ? 200 : 404);
+                    }
+                }
+            }
+        }
+        $this->assertStringStartsWith('Запланирована на', \App\Models\Product::withoutGlobalScopes()->where('published_at', '>', now())->firstOrFail()->status);
+    }
+
     public function test_article_edit_keeps_views_counted_after_the_form_was_opened(): void
     {
         $topic = BlogCategory::forceCreate(['title' => 'Свет', 'slug' => 'light']);
