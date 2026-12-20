@@ -14,8 +14,7 @@ class CatalogListing
 {
     public function data(ProductCategory $category, Request $request): array
     {
-        $category->load(['filters' => fn ($filters) => $filters->active()->orderBy('sort')
-            ->with(['values' => fn ($values) => $values->active()])]);
+        $category->load(ProductCategory::publicFilters());
         $filters = $category->filters->keyBy('code');
         $validator = Validator::make($request->query(), [
             'filters' => ['sometimes', 'array', 'max:50'],
@@ -73,8 +72,7 @@ class CatalogListing
             $query->orderBy($sort);
         }
 
-        $products = $query->with(['preview', 'filterValues' => fn ($values) => $values->active()
-            ->whereIn('filter_id', $filters->modelKeys())])
+        $products = $query->with(['preview', 'filterValues' => fn ($values) => $values->publicFor($category->id)])
             ->orderBy('products.id')->paginate(12, ['products.*'], 'page', $params['page'] ?? 1)
             ->appends($params);
 

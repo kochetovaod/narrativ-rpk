@@ -68,6 +68,62 @@ class CatalogPagesTest extends TestCase
         $this->get('/services/usluga')->assertSee('<title>SEO услуги</title>', false);
     }
 
+    public function test_inactive_filter_values_are_hidden_on_all_catalog_levels(): void
+    {
+        $product = $this->product();
+        $category = ProductCategory::where('slug', 'stands')->sole();
+        $group = \App\Models\ProductCategoryFilter::forceCreate(['category_id' => $category->id, 'title' => 'Материал', 'code' => 'material', 'type' => 'checkbox', 'active' => true, 'sort' => 1]);
+        $value = fn (string $title, bool $active, int $sort) => \App\Models\ProductCategoryFilterValue::forceCreate(['filter_id' => $group->id, 'value' => $title, 'active' => $active, 'sort' => $sort]);
+        $visible = $value('Видимое', true, 2);
+        $hidden = $value('Скрытое', false, 1);
+        $product->filterValues()->attach([$visible->id, $hidden->id]);
+        $urls = ['/catalog', '/catalog/stands', '/catalog/stands/'.$product->slug];
+
+        foreach ($urls as $url) {
+            $this->get($url)->assertOk()->assertSee('Видимое')->assertDontSee('Скрытое');
+        }
+        $group->forceFill(['active' => false])->save();
+        foreach ($urls as $url) {
+            $this->get($url)->assertOk()->assertDontSee('Видимое')->assertDontSee('Скрытое');
+        }
+        $group->forceFill(['active' => true])->save();
+        $hidden->forceFill(['active' => true])->save();
+        $this->get($urls[2])->assertSeeInOrder(['Скрытое', 'Видимое']);
+        // Связь товара в панели не меняется.
+        $this->assertSame(2, $product->filterValues()->count());
+    }
+
+    public function test_catalog_index_query_count_does_not_grow_with_categories(): void
+    {
+        $count = function (): int {
+            $queries = 0;
+            \Illuminate\Support\Facades\DB::listen(function ($query) use (&$queries) {
+                if (str_contains($query->sql, 'product_category_filter')) {
+                    $queries++;
+                }
+            });
+            $this->get('/catalog')->assertOk();
+
+            return $queries;
+        };
+        $add = function (int $n) {
+            foreach (range(1, $n) as $i) {
+                $category = ProductCategory::forceCreate(['title' => 'Категория '.$i, 'slug' => 'c'.ProductCategory::count()]);
+                $group = \App\Models\ProductCategoryFilter::forceCreate(['category_id' => $category->id, 'title' => 'Группа', 'code' => 'g', 'type' => 'checkbox', 'active' => true]);
+                \App\Models\ProductCategoryFilterValue::forceCreate(['filter_id' => $group->id, 'value' => 'Вариант '.$i, 'active' => true]);
+            }
+        };
+        $add(1);
+        $this->get('/catalog');
+        $one = $count();
+        $add(9);
+        $this->get('/catalog');
+        $ten = $count();
+        $this->assertLessThanOrEqual(2, $one);
+        $this->assertSame($one, $ten);
+        $this->get('/catalog')->assertSee('Вариант 9');
+    }
+
     public function test_product_image_falls_back_to_the_first_existing_file(): void
     {
         $empty = $this->product();

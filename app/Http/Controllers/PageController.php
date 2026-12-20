@@ -110,8 +110,8 @@ class PageController extends Controller
     // Каталог
     public function catalogIndex()
     {
-        $categories = ProductCategory::with('preview')->get();
-        $portfolios = Portfolio::all();
+        $categories = ProductCategory::with('preview')->withPublicFilters()->get();
+        $portfolios = Portfolio::with('preview')->orderBy('sort')->orderBy('id')->limit(6)->get();
 
         return view('pages.catalog.index', compact('categories', 'portfolios'));
     }
@@ -129,6 +129,7 @@ class PageController extends Controller
     public function catalogShow(ProductCategory $category, Product $product)
     {
         abort_unless((int) $product->category_id === (int) $category->id, 404);
+        $product->load(['filterValues' => fn ($values) => $values->publicFor($category->id)]);
         $portfolios = $product->portfolios()->with('preview')->get();
 
         return view('pages.catalog.show', compact('category', 'product', 'portfolios'));
