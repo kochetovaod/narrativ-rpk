@@ -149,6 +149,22 @@ class CatalogPagesTest extends TestCase
         $this->assertStringNotContainsString('alert(1)', $html);
     }
 
+    public function test_price_unit_reaches_listing_and_card(): void
+    {
+        $unit = $this->product(['title' => 'С единицей', 'price_from' => 1500, 'price_unit' => 'м²']);
+        $fraction = $this->product(['title' => 'Дробная', 'price_from' => 99.5]);
+        $free = $this->product(['title' => 'Без цены', 'price_from' => null]);
+
+        $this->get('/catalog/stands')->assertOk()
+            ->assertSee('1 500&nbsp;₽&nbsp;/&nbsp;м²', false)
+            ->assertSee('99,50&nbsp;₽', false)
+            ->assertSee('Цена по запросу');
+        $this->show($unit)->assertSee('1 500&nbsp;₽&nbsp;/&nbsp;м²', false);
+        // Похожие товары на той же странице показывают свои единицы, поэтому сверяется блок цены.
+        $this->show($fraction)->assertSee('<span class="product-info__price-val">99,50&nbsp;₽</span>', false);
+        $this->show($free)->assertDontSee('class="product-info__price-val"', false);
+    }
+
     public function test_catalog_index_query_count_does_not_grow_with_categories(): void
     {
         $count = function (): int {

@@ -52,7 +52,7 @@
                             <div class="service-sidebar__price">
                                 <span class="service-sidebar__price-label">{{ ui_text('Стоимость от') }}</span>
                                 <span class="service-sidebar__price-value">
-                                    {{ number_format($service->price_from, 0, '.', ' ') }} {{ ui_text('₽') }}
+                                    <x-price :value="$service->price_from" />
                                 </span>
                             </div>
                         @endif

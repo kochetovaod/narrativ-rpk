@@ -213,8 +213,7 @@
                                             @if ($product->price_from)
                                                 <div class="product-card__price">
                                                     <span>{{ ui_text('от') }}</span>
-                                                    <strong>{{ number_format($product->price_from, 0, '.', ' ') }}
-                                                        {{ ui_text('₽') }}</strong>
+                                                    <strong><x-price :value="$product->price_from" :unit="$product->price_unit" /></strong>
                                                 </div>
                                             @else
                                                 <div class="product-card__price">

@@ -95,8 +95,7 @@
                     @if ($product->price_from)
                         <div class="product-info__price">
                             <span class="product-info__price-label">{{ ui_text('Стоимость от') }}</span>
-                            <span class="product-info__price-val">{{ number_format($product->price_from, 0, '.', ' ') }}
-                                {{ ui_text('₽') }}</span>
+                            <span class="product-info__price-val"><x-price :value="$product->price_from" :unit="$product->price_unit" /></span>
                         </div>
                     @endif
 
@@ -242,7 +241,7 @@
                                 <div class="product-card__footer">
                                     <div class="product-card__price">
                                         @if ($rel->price_from)
-                                            <strong>{{ ui_text('от') }} {{ number_format($rel->price_from, 0, '.', ' ') }} {{ ui_text('₽') }}</strong>
+                                            <strong>{{ ui_text('от') }} <x-price :value="$rel->price_from" :unit="$rel->price_unit" /></strong>
                                         @else
                                             <strong>{{ ui_text('По запросу') }}</strong>
                                         @endif
