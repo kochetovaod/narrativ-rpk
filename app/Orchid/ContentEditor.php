@@ -162,7 +162,7 @@ final readonly class ContentEditor
             'equipment' => ['category' => ['required', Rule::enum(EquipmentCategory::class)],
                 'manufacturer' => 'nullable|string|max:255', 'year' => 'nullable|integer|between:1800,2200'],
             'blogs' => ['author_id' => 'nullable|integer|exists:employees,id,deleted_at,NULL',
-                'time_read' => 'integer|min:0', 'views' => 'integer|min:0', 'likes' => 'integer|min:0'],
+                'time_read' => 'integer|min:0', 'likes' => 'integer|min:0'],
             default => [],
         };
     }
