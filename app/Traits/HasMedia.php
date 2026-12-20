@@ -22,23 +22,18 @@ trait HasMedia
      */
     public static function bootHasMedia(): void
     {
-        // При жестком удалении модели очищаем связи и файлы
+        // При окончательном удалении отвязываем галерею и удаляем только вложения,
+        // на которые не ссылаются другие записи, SEO и настройки.
         static::deleting(function ($model) {
             if (method_exists($model, 'isForceDeleting') && ! $model->isForceDeleting()) {
                 return;
             }
 
-            // Удаляем файлы галереи (проверка ссылок происходит внутри delete)
-            $model->attachments->each->delete();
-
-            // Удаляем preview и detail, если они есть
-            if ($model->preview) {
-                $model->preview->delete();
-            }
-
-            if ($model->detail) {
-                $model->detail->delete();
-            }
+            \App\Services\AttachmentUsage::release($model, [
+                ...$model->attachments()->pluck('attachments.id')->all(),
+                $model->preview_id,
+                $model->detail_id,
+            ]);
         });
     }
 

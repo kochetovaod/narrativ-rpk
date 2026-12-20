@@ -165,6 +165,43 @@ class CatalogPagesTest extends TestCase
         $this->show($free)->assertDontSee('class="product-info__price-val"', false);
     }
 
+    public function test_force_delete_keeps_attachments_used_by_other_records(): void
+    {
+        $shared = $this->file('shared');
+        $own = $this->file('own');
+        $first = $this->product(['preview_id' => $shared, 'detail_id' => $own]);
+        $second = $this->product(['preview_id' => $shared]);
+        $first->attachments()->attach($own);
+
+        // Откат транзакции сохраняет и вложения, и файлы.
+        try {
+            DB::transaction(function () use ($first) {
+                $first->forceDelete();
+                throw new \RuntimeException('rollback');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertDatabaseHas('attachments', ['id' => $own]);
+        Storage::disk('public')->assertExists('test/own.png');
+
+        Product::withoutGlobalScopes()->findOrFail($first->id)->forceDelete();
+        $this->assertDatabaseMissing('attachments', ['id' => $own]);
+        Storage::disk('public')->assertMissing('test/own.png');
+        $this->assertDatabaseHas('attachments', ['id' => $shared]);
+        Storage::disk('public')->assertExists('test/shared.png');
+        $this->assertSame($shared, (int) $second->refresh()->preview_id);
+
+        // Изображение из настроек сайта тоже не удаляется.
+        \App\Models\Setting::forceCreate(['key' => 'logo_test', 'value' => (string) $shared, 'type' => 'image']);
+        $second->forceDelete();
+        $this->assertDatabaseHas('attachments', ['id' => $shared]);
+        \App\Models\Setting::where('key', 'logo_test')->delete();
+        $third = $this->product(['preview_id' => $shared]);
+        $third->forceDelete();
+        $this->assertDatabaseMissing('attachments', ['id' => $shared]);
+        Storage::disk('public')->assertMissing('test/shared.png');
+    }
+
     public function test_catalog_index_query_count_does_not_grow_with_categories(): void
     {
         $count = function (): int {
