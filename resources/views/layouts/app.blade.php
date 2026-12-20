@@ -31,7 +31,12 @@
     <!-- Android Chrome Icons -->
     <link rel="icon" type="image/webp" sizes="192x192" href="@image('android_chrome_192')">
     <link rel="icon" type="image/webp" sizes="512x512" href="@image('android_chrome_512')">
-    @yield('meta')
+    @php($metaHtml = trim($__env->yieldContent('meta')))
+    {!! $metaHtml !!}
+    @unless (str_contains($metaHtml, '<title'))
+        {{-- Раздел title задан строкой и уже экранирован Blade. --}}
+        <title>{!! trim($__env->yieldContent('title')) ?: e(setting('site_name') ?: config('app.name')) !!}</title>
+    @endunless
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

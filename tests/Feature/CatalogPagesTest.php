@@ -44,6 +44,30 @@ class CatalogPagesTest extends TestCase
         return $this->get(route('catalog.show', ['stands', $product->slug]))->assertOk();
     }
 
+    public function test_every_public_page_has_exactly_one_non_empty_title(): void
+    {
+        foreach (\App\Orchid\ContentSection::PAGE_SLUGS as $slug) {
+            \App\Models\Page::forceCreate(['title' => 'Страница '.$slug, 'slug' => $slug]);
+        }
+        $product = $this->product();
+        $service = \App\Models\Service::forceCreate(['title' => 'Услуга', 'slug' => 'usluga']);
+        $service->seo()->updateOrCreate([], ['title' => 'SEO услуги']);
+        $project = \App\Models\Portfolio::forceCreate(['title' => 'Проект', 'slug' => 'proekt']);
+        $article = \App\Models\Blog::forceCreate(['title' => 'Статья', 'slug' => 'statya', 'published_at' => now()->subDay()]);
+
+        $urls = ['/', '/catalog', '/catalog/stands', '/catalog/stands/'.$product->slug, '/request', '/privacy', '/laser-cutting',
+            '/about', '/contacts', '/equipment', '/faq', '/search?q=стенд', '/blog', '/blog/'.$article->slug,
+            '/portfolio', '/portfolio/'.$project->slug, '/services', '/services/'.$service->slug];
+        foreach ($urls as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, preg_match_all('~<title>([^<]*\S[^<]*)</title>~u', $html), $url);
+            $this->assertSame(1, substr_count($html, '<title'), $url);
+            $this->assertStringNotContainsString('Over 9000', $html, $url);
+        }
+        $this->get('/catalog')->assertSee('<title>Каталог рекламных решений — Нарратив</title>', false);
+        $this->get('/services/usluga')->assertSee('<title>SEO услуги</title>', false);
+    }
+
     public function test_product_image_falls_back_to_the_first_existing_file(): void
     {
         $empty = $this->product();

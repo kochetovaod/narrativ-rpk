@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', ui_text('Каталог рекламных решений — SLP'))
+@section('title', ui_text('Каталог рекламных решений — Нарратив'))
 
 @section('content')
 
