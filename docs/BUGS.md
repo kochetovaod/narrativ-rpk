@@ -42,6 +42,10 @@
 
 В форме расчёта используется именованный маршрут `privacy`. Ссылка проверена в [FrontendTest](../tests/Feature/FrontendTest.php).
 
+## BUG-09 · Исправлено 21.12.2026 · Замечания ревью от 20 декабря
+
+Пункты 01–14 [ревью](CODE_REVIEW_2026-12-20.md) исправлены по [плану](PLAN_2026-12-21.md), кроме снятия уникальности `price_unit` (ждёт решения владельца). Регрессионные проверки — [CrmIntegrityTest](../tests/Feature/CrmIntegrityTest.php), [ContentIntegrityTest](../tests/Feature/ContentIntegrityTest.php) и [CatalogPagesTest](../tests/Feature/CatalogPagesTest.php). Проверки в браузере, на MySQL и с экранным диктором не проводились.
+
 ## BUG-08 · Исправлено 18.12.2026 · Устаревшие настройки в пределах запроса
 
 На SQLite в памяти после чтения и повторного `Setting::set` текущий экземпляр сервиса показывал старое значение. Удаление по запросу пропускало событие `deleted`, и [репозиторий](../app/Repositories/SettingsRepository.php) продолжал видеть строку. Теперь удаляется экземпляр [модели](../app/Models/Setting.php), [обработчики событий](../app/Providers/AppServiceProvider.php) очищают общий кэш и память сервиса. [Редактор надписей](../app/Orchid/Screens/Settings/InterfaceScreen.php) сравнивает значения до начала записи. При отказе из-за SVG в кэш не попадает отменённая правка.
